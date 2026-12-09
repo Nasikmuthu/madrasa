@@ -50,8 +50,8 @@
 <body>
     <nav class="navbar">
         <a href="#" class="logo">
-            
-            <span>Raulathul Janna Madrasa</span>
+            <span class="icon">RJM</span>
+            <span>Raulathul Janna</span>
         </a>
     </nav>
 
@@ -73,8 +73,7 @@
 
             <!-- Student hint -->
             <div class="hint" id="studentHint" style="display:none;">
-                Login with your <strong>Enrollment No.</strong> as username, and <strong>{enrl}status</strong> as password.<br>
-                <span style="font-size:10px;">Example: enrollment <strong>569</strong> → password <strong>569status</strong></span>
+                Enter your <strong>Enrollment No.</strong> and click Enter to view your records.
             </div>
 
             <form id="loginForm">
@@ -82,9 +81,9 @@
                     <label id="usernameLabel">Username</label>
                     <input type="text" id="username" required autocomplete="username">
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="passwordGroup">
                     <label>Password</label>
-                    <input type="password" id="password" required autocomplete="current-password">
+                    <input type="password" id="password" autocomplete="current-password">
                 </div>
                 <button type="submit" class="btn-primary" id="loginBtn">Login <i class="fas fa-arrow-right ml-1"></i></button>
             </form>
@@ -102,7 +101,11 @@
                 t.classList.toggle('active', t.dataset.mode === mode);
             });
             document.getElementById('studentHint').style.display = mode === 'student' ? 'block' : 'none';
+            document.getElementById('passwordGroup').style.display = mode === 'student' ? 'none' : 'block';
             document.getElementById('usernameLabel').textContent = mode === 'student' ? 'Enrollment No.' : 'Username';
+            document.getElementById('loginBtn').innerHTML = mode === 'student'
+                ? 'Enter <i class="fas fa-arrow-right ml-1"></i>'
+                : 'Login <i class="fas fa-arrow-right ml-1"></i>';
             document.getElementById('username').value = '';
             document.getElementById('password').value = '';
             document.getElementById('errorMsg').style.display = 'none';
@@ -115,15 +118,31 @@
             const errBox = document.getElementById('errorMsg');
             const loading = document.getElementById('loading');
             errBox.style.display = 'none';
+
+            // Guard: student mode only needs enrollment
+            if (loginMode === 'student' && !username) {
+                errBox.textContent = 'Enter your enrollment number';
+                errBox.style.display = 'block';
+                return;
+            }
+            // Guard: staff mode needs both
+            if (loginMode === 'staff' && (!username || !password)) {
+                errBox.textContent = 'Enter username and password';
+                errBox.style.display = 'block';
+                return;
+            }
+
             loading.style.display = 'block';
 
-            const action = loginMode === 'student' ? 'studentLogin' : 'login';
+            const body = loginMode === 'student'
+                ? { action: 'studentLogin', enrl: username }
+                : { action: 'login', username, password };
 
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain' },
-                    body: JSON.stringify({ action, username, password })
+                    body: JSON.stringify(body)
                 });
                 const data = await res.json();
                 if (data.success) {
