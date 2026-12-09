@@ -176,7 +176,7 @@
     const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 
     const raw = localStorage.getItem('mim_user');
-    if (!raw) window.location.href = 'login.html';
+    if (!raw) window.location.href = 'index.html';
     const USER = JSON.parse(raw);
     document.getElementById('navUsername').textContent = USER.username;
     document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : USER.class;
@@ -211,7 +211,7 @@
     const mMen = document.getElementById('mobileMenu');
     mBtn.addEventListener('click', () => { mMen.classList.toggle('active'); mBtn.innerHTML = mMen.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>'; });
 
-    function doLogout() { localStorage.removeItem('mim_user'); window.location.href = 'login.html'; }
+    function doLogout() { localStorage.removeItem('mim_user'); window.location.href = 'index.html'; }
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
     function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
     async function api(action, params={}) {
