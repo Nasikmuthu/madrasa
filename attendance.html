@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance - RJM</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Abel&family=Alfa+Slab+One&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --maindark: #0f0b0c;
+            --mainprimary: #7a38fc;
+            --mainsecondary: #febf00;
+            --shadessecondary-15: #fff5d9;
+            --header-height: 82px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Manrope',sans-serif; font-size:13px; color:var(--maindark); background:#f7f4ff; }
+        .container { width:100%; max-width:800px; margin:0 auto; padding:0 1rem; }
+        .navbar { display:flex; justify-content:space-between; align-items:center; padding:1rem; background:#000; position:fixed; top:0; left:0; right:0; z-index:1000; height:var(--header-height); }
+        .nav-left { display:flex; align-items:center; gap:.75rem; }
+        .user-badge { display:flex; flex-direction:column; color:white; line-height:1.1; }
+        .user-badge .uname { font-weight:800; font-size:15px; text-transform:uppercase; }
+        .user-badge .uclass { font-size:11px; color:var(--mainsecondary); font-weight:600; }
+        .logo-icon { width:46px; height:46px; background:var(--mainprimary); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:13px; }
+        .nav-links { display:none; gap:1.5rem; align-items:center; list-style:none; }
+        .nav-link { color:#b7b6b6; font-weight:600; font-size:15px; text-decoration:none; cursor:pointer; }
+        .nav-link:hover, .nav-link.active { color:white; }
+        .mobile-menu-btn { background:none; border:none; color:white; font-size:1.6rem; cursor:pointer; }
+        .mobile-menu { display:none; position:fixed; top:var(--header-height); left:0; right:0; bottom:0; background:var(--maindark); z-index:999; padding:2rem 1rem; }
+        .mobile-menu.active { display:block; }
+        .mobile-menu a { color:white; font-size:1.1rem; font-weight:700; padding:.75rem 0; display:block; border-bottom:1px solid rgba(255,255,255,.08); text-decoration:none; }
+        @media(min-width:1024px){ .nav-links{display:flex;} .mobile-menu-btn{display:none;} }
+
+        .banner-section {
+            padding: 2.5rem 0; min-height: 25vh; display: flex; align-items: center; justify-content: center;
+            position: relative; overflow: hidden; margin-top: var(--header-height);
+            background: linear-gradient(135deg, #1049bd 0%, #2850e0 50%, #1260b1 100%);
+        }
+        .banner-section::after {
+            content: ''; position: absolute; inset: 0;
+            background-image: radial-gradient(circle at 20% 30%, rgba(255,255,255,.12) 0%, transparent 40%),
+                              radial-gradient(circle at 80% 70%, rgba(254,191,0,.15) 0%, transparent 40%);
+            pointer-events: none;
+        }
+        .banner-content { position: relative; z-index: 2; text-align: center; color: white; }
+        .banner-content h1 { font-family: 'Alfa Slab One'; font-size: 1.9rem; letter-spacing: .5px; margin-bottom: .25rem; text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+        .banner-content p { font-size: 13px; opacity: .9; font-weight: 500; }
+        @media (max-width: 767px) {
+            .banner-section { padding: 1.5rem 0; min-height: 18vh; }
+            .banner-content h1 { font-size: 1.5rem; }
+            .banner-content p { font-size: 12px; }
+        }
+
+        .section-padding { padding:2.5rem 0; }
+        .authors-section { background:var(--shadessecondary-15); min-height:60vh; }
+        .section-title { font-family:'Alfa Slab One'; font-size:1.8rem; margin-bottom:.25rem; }
+        .section-subtitle { color:#777; font-size:13px; margin-bottom:1.5rem; }
+
+        .btn { display:inline-flex; align-items:center; justify-content:center; padding:.65rem 1.25rem; border-radius:6px; font-weight:600; cursor:pointer; border:none; transition:all .3s; text-decoration:none; font-family:'Manrope'; font-size:14px; }
+        .btn-primary { background:var(--mainprimary); color:white; }
+        .btn-primary:hover { background:#6428e0; }
+        .btn-outline-dark { background:transparent; color:var(--maindark); border:1.5px solid var(--maindark); }
+        .btn-outline-dark:hover { background:rgba(15,11,12,.05); }
+        .btn-sm { padding:.45rem .85rem; font-size:12px; }
+        .btn-success { background:#16a34a; color:white; }
+        .btn-success:hover { background:#15803d; }
+
+        .class-selector { margin-bottom:1.25rem; }
+        .class-selector label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#555; display:block; margin-bottom:.35rem; }
+        .class-selector select { padding:.7rem 1rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; background:white; min-width:200px; font-weight:600; }
+
+        /* Date add row */
+        .date-bar {
+            display:flex; gap:.5rem; align-items:flex-end; flex-wrap:wrap;
+            background:white; padding:1rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.05);
+            margin-bottom:1.25rem;
+        }
+        .date-bar .form-group { margin:0; }
+        .date-bar label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#555; display:block; margin-bottom:.35rem; }
+        .date-bar input { padding:.6rem .8rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; }
+
+        /* Dates list */
+        .dates-list { display:flex; flex-direction:column; gap:10px; }
+        .date-card {
+            background:white; padding:14px 18px; border-radius:12px;
+            box-shadow:0 2px 5px rgba(0,0,0,.04);
+            display:flex; align-items:center; justify-content:space-between;
+            transition:all .2s;
+        }
+        .date-card:hover { box-shadow:0 4px 12px rgba(122,56,252,.12); }
+        .date-card .d-label { font-weight:800; font-size:14px; }
+        .date-card .d-meta { font-size:11px; color:#999; }
+        .date-card .d-actions { display:flex; gap:.4rem; }
+
+        /* Modal */
+        .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2000; align-items:center; justify-content:center; padding:1rem; }
+        .modal-backdrop.active { display:flex; }
+        .modal { background:white; border-radius:14px; padding:1.5rem; width:100%; max-width:480px; max-height:90vh; overflow-y:auto; }
+        .modal h3 { font-family:'Alfa Slab One'; font-size:1.2rem; margin-bottom:.5rem; }
+        .modal .modal-sub { font-size:12px; color:#777; margin-bottom:1rem; }
+        .modal-actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+        .btn-outline { background:transparent; border:1.5px solid #ddd; color:#555; }
+
+        /* Attendance checkbox list */
+        .att-toolbar {
+            display:flex; gap:.5rem; margin-bottom:.75rem; flex-wrap:wrap;
+        }
+        .att-list { display:flex; flex-direction:column; gap:6px; max-height:320px; overflow-y:auto; padding-right:4px; }
+        .att-row {
+            display:flex; align-items:center; gap:.6rem;
+            padding:.5rem .75rem; border:1.5px solid #eee; border-radius:8px;
+            cursor:pointer; transition:all .15s; font-size:12px;
+        }
+        .att-row:hover { background:#f7f4ff; }
+        .att-row.present { background:#dcfce7; border-color:#16a34a; }
+        .att-row input[type=checkbox] { width:16px; height:16px; accent-color:#16a34a; cursor:pointer; }
+        .att-row .ar-name { flex:1; font-weight:700; text-transform:uppercase; font-size:12px; }
+        .att-row .ar-enrl { color:#999; font-size:11px; }
+        .att-row .ar-status { font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; }
+        .att-row .ar-status.present { background:#dcfce7; color:#16a34a; }
+        .att-row .ar-status.absent { background:#fee2e2; color:#dc2626; }
+
+        /* Receipt (pdf) */
+        #pdfHidden { position:fixed; left:-9999px; top:0; }
+        .pdf-card {
+            width:600px; background:white; padding:30px;
+            font-family:'Manrope',sans-serif;
+        }
+        .pdf-header { text-align:center; border-bottom:3px solid #7a38fc; padding-bottom:12px; margin-bottom:16px; }
+        .pdf-header h1 { font-family:'Alfa Slab One'; font-size:20px; color:#7a38fc; margin-bottom:4px; }
+        .pdf-header p { font-size:12px; color:#555; }
+        .pdf-meta { display:flex; justify-content:space-between; font-size:12px; color:#444; margin-bottom:12px; }
+        .pdf-table { width:100%; border-collapse:collapse; font-size:12px; }
+        .pdf-table th { background:#7a38fc; color:white; padding:8px; text-align:left; }
+        .pdf-table td { padding:7px 8px; border-bottom:1px solid #eee; }
+        .pdf-table tr:nth-child(even) td { background:#f9f9ff; }
+        .pdf-status-present { color:#16a34a; font-weight:800; }
+        .pdf-status-absent { color:#dc2626; font-weight:800; }
+        .pdf-footer { text-align:center; margin-top:16px; font-size:10px; color:#999; }
+
+        .empty-state { text-align:center; padding:3rem 1rem; color:#999; }
+        .empty-state i { font-size:3rem; color:#ddd; margin-bottom:1rem; }
+
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:white; padding:.75rem 1.5rem; border-radius:8px; font-size:13px; z-index:3000; opacity:0; transition:opacity .3s; pointer-events:none; }
+        .toast.show { opacity:1; }
+        .loading-overlay { display:none; position:fixed; inset:0; background:rgba(255,255,255,.7); z-index:1500; align-items:center; justify-content:center; font-size:20px; color:var(--mainprimary); }
+        .loading-overlay.active { display:flex; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo-icon">RJM</div>
+            <div class="user-badge">
+                <span class="uname" id="navUsername">-</span>
+                <span class="uclass" id="navClass">-</span>
+            </div>
+        </div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+    </nav>
+    <div class="mobile-menu" id="mobileMenu"><ul id="mobileLinks" style="list-style:none;"></ul></div>
+
+    <section class="banner-section">
+        <div class="banner-content">
+            <h1>Raulathul Janna Madrasa</h1>
+            <p>Attendance Management</p>
+        </div>
+    </section>
+
+    <section class="authors-section section-padding">
+        <div class="container">
+            <div id="mainArea"></div>
+        </div>
+    </section>
+
+    <!-- Attendance save modal -->
+    <div class="modal-backdrop" id="attModal">
+        <div class="modal">
+            <h3 id="attModalTitle">Mark Attendance</h3>
+            <p class="modal-sub" id="attModalSub"></p>
+            <div class="att-toolbar">
+                <button class="btn btn-success btn-sm" onclick="selectAll(true)"><i class="fas fa-check-double" style="margin-right:4px;"></i> Select All</button>
+                <button class="btn btn-outline-dark btn-sm" onclick="selectAll(false)"><i class="fas fa-times" style="margin-right:4px;"></i> Deselect All</button>
+            </div>
+            <div class="att-list" id="attList"></div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('attModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveAttendance()"><i class="fas fa-save" style="margin-right:6px;"></i> Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfHidden"><div class="pdf-card" id="pdfCard"></div></div>
+
+    <div class="toast" id="toast"></div>
+    <div class="loading-overlay" id="loader"><i class="fas fa-spinner fa-spin"></i></div>
+
+<script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxlrcJ782kFYDFRDro8LpkBDeAZPJG6xj9EosMa5Sm98Cb0GRAcCptF5dax0_WzIVHp/exec';
+
+    const raw = localStorage.getItem('RJM_user');
+    if (!raw) window.location.href = 'index.html';
+    const USER = JSON.parse(raw);
+
+    function parseClasses(cell) {
+        if (cell === null || cell === undefined) return [];
+        return String(cell).split(',').map(s => s.trim()).filter(s => s !== '' && s.toLowerCase() !== 'admin');
+    }
+
+    let teacherClasses = USER.role === 'admin' ? [] : (Array.isArray(USER.classes) && USER.classes.length ? USER.classes : parseClasses(USER.class));
+    document.getElementById('navUsername').textContent = USER.username;
+    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : (teacherClasses.join(', ') || '-');
+
+    const isAdmin = USER.role === 'admin';
+    const navItems = isAdmin ? [
+        { label:'Users', href:'users.html' },
+        { label:'Classes', href:'dashboard.html' },
+        { label:'Months', href:'months.html' },
+        { label:'Attendance', href:'attendance.html' },
+        { label:'Logout', href:'#', action:'logout' }
+    ] : [
+        { label:'Students', href:'dashboard.html' },
+        { label:'Months', href:'months.html' },
+        { label:'Attendance', href:'attendance.html' },
+        { label:'Logout', href:'#', action:'logout' }
+    ];
+    const navLinks = document.getElementById('navLinks');
+    const mobileLinks = document.getElementById('mobileLinks');
+    navItems.forEach(item => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.textContent = item.label; a.className = 'nav-link'; a.href = item.href;
+        if (item.label === 'Attendance') a.classList.add('active');
+        if (item.action === 'logout') a.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        li.appendChild(a); navLinks.appendChild(li);
+        const mli = document.createElement('li');
+        const ma = document.createElement('a');
+        ma.textContent = item.label; ma.href = item.href; ma.style.cssText = 'color:white;font-size:1.1rem;font-weight:700;padding:.75rem 0;display:block;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none;';
+        if (item.action === 'logout') ma.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        mli.appendChild(ma); mobileLinks.appendChild(mli);
+    });
+    const mBtn = document.getElementById('mobileMenuBtn');
+    const mMen = document.getElementById('mobileMenu');
+    mBtn.addEventListener('click', () => { mMen.classList.toggle('active'); mBtn.innerHTML = mMen.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>'; });
+
+    function doLogout() { localStorage.removeItem('RJM_user'); window.location.href = 'index.html'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+    async function api(action, params={}) {
+        document.getElementById('loader').classList.add('active');
+        try {
+            const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({action, ...params}) });
+            return await res.json();
+        } finally { document.getElementById('loader').classList.remove('active'); }
+    }
+
+    // Format a date input value (YYYY-MM-DD) → "DD/MM/YYYY-Weekday"
+    function toDateLabel(inputValue) {
+        if (!inputValue) return '';
+        const d = new Date(inputValue + 'T00:00:00');
+        if (isNaN(d.getTime())) return '';
+        const dd = String(d.getDate()).padStart(2,'0');
+        const mm = String(d.getMonth()+1).padStart(2,'0');
+        const yyyy = d.getFullYear();
+        const wd = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()];
+        return `${dd}/${mm}/${yyyy}-${wd}`;
+    }
+
+    let currentClass = isAdmin ? '' : (teacherClasses[0] || '');
+    let allClasses = [];
+    let currentDates = [];
+    let currentEditDate = null; // label like "09/12/2026-Wednesday"
+
+    // ============ MAIN VIEW ============
+    async function renderMain() {
+        const area = document.getElementById('mainArea');
+        let html = '';
+
+        if (isAdmin) {
+            if (!allClasses.length) {
+                const r = await api('getAllClasses');
+                allClasses = r.classes || [];
+            }
+            html += `<div class="class-selector">
+                <label>Select Class</label>
+                <select id="classSelect" onchange="onClassChange(this.value)">
+                    <option value="">-- Choose class --</option>
+                    ${allClasses.map(c => `<option value="${c}" ${currentClass===c?'selected':''}>${c}</option>`).join('')}
+                </select>
+            </div>`;
+        } else {
+            // Refresh teacher classes
+            const tc = await api('getTeacherClasses', { username: USER.username });
+            if (tc.success && Array.isArray(tc.classes) && tc.classes.length) {
+                teacherClasses = tc.classes;
+                if (!teacherClasses.includes(currentClass)) currentClass = teacherClasses[0];
+            }
+            if (teacherClasses.length > 1) {
+                html += `<div class="class-selector">
+                    <label>Select Class</label>
+                    <select id="classSelect" onchange="onClassChange(this.value)">
+                        ${teacherClasses.map(c => `<option value="${c}" ${currentClass===c?'selected':''}>${c}</option>`).join('')}
+                    </select>
+                </div>`;
+            }
+        }
+
+        if (!currentClass) {
+            html += '<div class="empty-state"><i class="fas fa-user-slash"></i><p>No class assigned. Contact the admin.</p></div>';
+            area.innerHTML = html;
+            return;
+        }
+
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        html += `<h2 class="section-title" style="text-transform:capitalize;">Attendance · ${currentClass}</h2>
+            <p class="section-subtitle">Add a date, then click "Create Attendance" to mark students present or absent.</p>
+
+            <div class="date-bar">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="attDate" value="${todayStr}">
+                </div>
+                <button class="btn btn-primary" onclick="addDate()"><i class="fas fa-plus" style="margin-right:6px;"></i> Add</button>
+            </div>
+
+            <h3 style="font-size:1.1rem;font-weight:800;margin:1rem 0 .75rem;">Recorded Dates</h3>
+            <div id="datesWrap" class="dates-list"><div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div></div>`;
+
+        area.innerHTML = html;
+        await loadDates();
+    }
+
+    function onClassChange(c) {
+        currentClass = c;
+        renderMain();
+    }
+
+    async function loadDates() {
+        const wrap = document.getElementById('datesWrap');
+        if (!wrap) return;
+        wrap.innerHTML = '<div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div>';
+
+        const r = await api('getAttendanceDates', { className: currentClass });
+        if (!r.success) {
+            wrap.innerHTML = '<div class="empty-state">Error: ' + r.message + '</div>';
+            return;
+        }
+        currentDates = r.dates || [];
+        if (currentDates.length === 0) {
+            wrap.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-times"></i><p>No attendance recorded yet. Add a date above to get started.</p></div>';
+            return;
+        }
+
+        let html = '';
+        currentDates.slice().reverse().forEach(dl => {
+            html += `<div class="date-card">
+                <div>
+                    <div class="d-label">${dl}</div>
+                    <div class="d-meta">Click "Edit" to change statuses</div>
+                </div>
+                <div class="d-actions">
+                    <button class="btn btn-outline-dark btn-sm" onclick="openAttendanceModal('${dl}')"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-primary btn-sm" onclick="downloadDayPDF('${dl}')"><i class="fas fa-download"></i></button>
+                </div>
+            </div>`;
+        });
+        wrap.innerHTML = html;
+    }
+
+    async function addDate() {
+        const input = document.getElementById('attDate').value;
+        if (!input) { toast('Pick a date'); return; }
+        const label = toDateLabel(input);
+        if (currentDates.includes(label)) {
+            toast('Date already added — click Edit on that date');
+            openAttendanceModal(label);
+            return;
+        }
+        // Add by opening the modal in "new" state; saving will create the column
+        openAttendanceModal(label);
+    }
+
+    // ============ MODAL ============
+    async function openAttendanceModal(dateLabel) {
+        currentEditDate = dateLabel;
+        document.getElementById('attModalTitle').textContent = 'Mark Attendance';
+        document.getElementById('attModalSub').textContent = `${currentClass} · ${dateLabel}`;
+
+        const list = document.getElementById('attList');
+        list.innerHTML = '<div style="text-align:center;padding:1.5rem;"><i class="fas fa-spinner fa-spin"></i></div>';
+
+        // Get students (from class sheet) + existing attendance
+        const [studentsRes, attRes] = await Promise.all([
+            api('getStudents', { className: currentClass }),
+            api('getAttendance', { className: currentClass, dateLabel })
+        ]);
+
+        const students = studentsRes.success ? studentsRes.students : [];
+        const existing = {};
+        if (attRes.success) {
+            (attRes.records || []).forEach(r => { existing[String(r.enrl)] = r.status; });
+        }
+
+        if (!students.length) {
+            list.innerHTML = '<p style="text-align:center;color:#999;padding:1rem;">No students in this class.</p>';
+            document.getElementById('attModal').classList.add('active');
+            return;
+        }
+
+        list.innerHTML = students.map(s => {
+            const status = existing[String(s.enrl)] || 'absent';
+            const isPresent = status === 'present';
+            return `<label class="att-row ${isPresent ? 'present' : ''}">
+                <input type="checkbox" data-enrl="${s.enrl}" ${isPresent ? 'checked' : ''} onchange="onTick(this)">
+                <div style="flex:1;">
+                    <div class="ar-name">${s.name}</div>
+                    <div class="ar-enrl">ENRL: ${s.enrl}</div>
+                </div>
+                <span class="ar-status ${isPresent ? 'present' : 'absent'}">${isPresent ? 'PRESENT' : 'ABSENT'}</span>
+            </label>`;
+        }).join('');
+
+        document.getElementById('attModal').classList.add('active');
+    }
+
+    function onTick(cb) {
+        const row = cb.closest('.att-row');
+        const badge = row.querySelector('.ar-status');
+        if (cb.checked) {
+            row.classList.add('present');
+            badge.classList.remove('absent');
+            badge.classList.add('present');
+            badge.textContent = 'PRESENT';
+        } else {
+            row.classList.remove('present');
+            badge.classList.remove('present');
+            badge.classList.add('absent');
+            badge.textContent = 'ABSENT';
+        }
+    }
+
+    function selectAll(present) {
+        document.querySelectorAll('#attList input[type=checkbox]').forEach(cb => {
+            cb.checked = present;
+            onTick(cb);
+        });
+    }
+
+    async function saveAttendance() {
+        const records = [];
+        document.querySelectorAll('#attList input[type=checkbox]').forEach(cb => {
+            records.push({
+                enrl: cb.dataset.enrl,
+                status: cb.checked ? 'present' : 'absent'
+            });
+        });
+        if (records.length === 0) { toast('No students to save'); return; }
+
+        const r = await api('saveAttendance', {
+            className: currentClass,
+            dateLabel: currentEditDate,
+            records: records
+        });
+        if (r.success) {
+            toast('Attendance saved');
+            closeModal('attModal');
+            loadDates();
+        } else {
+            toast(r.message || 'Failed');
+        }
+    }
+
+    // ============ PDF ============
+    async function downloadDayPDF(dateLabel) {
+        const [studentsRes, attRes] = await Promise.all([
+            api('getStudents', { className: currentClass }),
+            api('getAttendance', { className: currentClass, dateLabel })
+        ]);
+        if (!studentsRes.success) { toast('Error loading students'); return; }
+        const students = studentsRes.students || [];
+        const statusMap = {};
+        if (attRes.success) (attRes.records || []).forEach(r => { statusMap[String(r.enrl)] = r.status; });
+
+        let presentCount = 0, absentCount = 0;
+        const rows = students.map(s => {
+            const st = statusMap[String(s.enrl)] || 'absent';
+            if (st === 'present') presentCount++; else absentCount++;
+            return `<tr>
+                <td>${s.enrl}</td>
+                <td>${s.name}</td>
+                <td class="pdf-status-${st}">${st.toUpperCase()}</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('pdfCard').innerHTML = `
+            <div class="pdf-header">
+                <h1>Raulathul Janna Madrasa</h1>
+                <p>Attendance Record</p>
+            </div>
+            <div class="pdf-meta">
+                <div><strong>Class:</strong> ${currentClass}</div>
+                <div><strong>Date:</strong> ${dateLabel}</div>
+            </div>
+            <div class="pdf-meta">
+                <div><strong>Present:</strong> ${presentCount}</div>
+                <div><strong>Absent:</strong> ${absentCount}</div>
+                <div><strong>Total:</strong> ${students.length}</div>
+            </div>
+            <table class="pdf-table">
+                <thead><tr><th style="width:25%;">Enrollment</th><th style="width:50%;">Name</th><th style="width:25%;">Status</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+            <div class="pdf-footer">Generated ${new Date().toLocaleString()} | RJM Fund Management System</div>
+        `;
+
+        try {
+            const card = document.getElementById('pdfCard');
+            const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2 });
+            const { jsPDF } = window.jspdf || {};
+            // Use html2canvas → image download (we aren't pulling in jsPDF on this page)
+            const link = document.createElement('a');
+            link.download = `Attendance_${currentClass}_${dateLabel.replace(/[\\/:*?"<>|]/g,'-')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('Attendance image downloaded!');
+        } catch(err) {
+            toast('Failed to capture');
+        }
+    }
+
+    renderMain();
+</script>
+</body>
+</html>
