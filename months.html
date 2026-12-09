@@ -67,11 +67,7 @@
             margin-bottom: .25rem;
             text-shadow: 0 2px 10px rgba(0,0,0,.25);
         }
-        .banner-content p {
-            font-size: 13px;
-            opacity: .9;
-            font-weight: 500;
-        }
+        .banner-content p { font-size: 13px; opacity: .9; font-weight: 500; }
         @media (max-width: 767px) {
             .banner-section { padding: 1.5rem 0; min-height: 18vh; }
             .banner-content h1 { font-size: 1.5rem; }
@@ -117,12 +113,15 @@
             cursor:pointer; transition:all .2s;
         }
         .student-row:hover { box-shadow:0 4px 12px rgba(122,56,252,.12); }
+        .student-row.completed-row { cursor:default; }
+        .student-row.completed-row:hover { box-shadow:0 2px 5px rgba(0,0,0,.04); }
         .s-icon { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:15px; margin-right:12px; flex-shrink:0; }
         .s-icon.male { background:linear-gradient(135deg,#4f9dff,#2563eb); }
         .s-icon.female { background:linear-gradient(135deg,#ff7eb3,#e11d90); }
         .s-info { flex:1; }
         .s-name { font-weight:700; font-size:13px; text-transform:uppercase; }
         .s-enrl { font-size:11px; color:#999; }
+        .s-paid-note { font-size:11px; color:#dc2626; font-weight:700; margin-top:2px; }
         .s-amount { font-weight:700; color:var(--mainprimary); font-size:13px; margin-right:8px; }
         .badge-status { padding:4px 10px; border-radius:12px; font-size:10px; font-weight:800; }
         .badge-completed { background:#dcfce7; color:#16a34a; }
@@ -195,7 +194,8 @@
     <div class="modal-backdrop" id="payModal">
         <div class="modal">
             <h3>Record Payment</h3>
-            <p id="payStudentInfo" style="color:#777;font-size:12px;margin-bottom:1rem;"></p>
+            <p id="payStudentInfo" style="color:#777;font-size:12px;margin-bottom:.5rem;"></p>
+            <p id="payProgressInfo" style="font-size:12px;color:#dc2626;font-weight:700;margin-bottom:1rem;"></p>
             <div class="form-group"><label>Date</label><input type="date" id="payDate"></div>
             <div class="form-group"><label>Amount Paid (₹)</label><input type="number" id="payAmount" min="0"></div>
             <p style="font-size:12px;color:#777;">Agreed monthly: ₹<span id="payAgreedAmt">0</span></p>
@@ -275,7 +275,7 @@
         selectedMonth = null;
         let html = '';
         document.getElementById('backBar').innerHTML = '<a href="dashboard.html" class="btn btn-outline-dark"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Back</a>';
-        
+
         if (isAdmin) {
             if (!allClasses.length) {
                 const r = await api('getAllClasses');
@@ -289,7 +289,7 @@
                 </select>
             </div>`;
         }
-        
+
         html += `<h2 class="section-title">Monthly Overview</h2>
             <p class="section-subtitle">Select a month to manage payments.</p>
             <div id="monthsWrap" class="months-grid"><div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div></div>`;
@@ -307,7 +307,7 @@
     async function loadMonthsForClass() {
         const wrap = document.getElementById('monthsWrap');
         wrap.innerHTML = '<div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div>';
-        
+
         const results = await Promise.all(MONTHS.map(m => api('getMonthStats', { className: currentClass, month: m })));
         let html = '';
         MONTHS.forEach((m, i) => {
@@ -353,14 +353,25 @@
 
     function makeStudentRow(s, isCompleted) {
         const div = document.createElement('div');
-        div.className = 'student-row';
+        div.className = 'student-row' + (isCompleted ? ' completed-row' : '');
         const gender = (s.gender||'male').toLowerCase();
         const icon = gender === 'female' ? 'fa-venus' : 'fa-mars';
+
+        // Paid-so-far info (used for partial payment note)
+        const paid = Number(s.paid || 0);
+        const total = Number(s.amount || 0);
+        const remaining = Math.max(0, total - paid);
+        let paidNote = '';
+        if (!isCompleted && paid > 0 && remaining > 0) {
+            paidNote = `<div class="s-paid-note">₹${paid} paid of ₹${total} · ₹${remaining} remaining</div>`;
+        }
+
         div.innerHTML = `
             <div class="s-icon ${gender}"><i class="fas ${icon}"></i></div>
             <div class="s-info">
                 <div class="s-name">${s.name}</div>
                 <div class="s-enrl">ENRL: ${s.enrl}</div>
+                ${paidNote}
             </div>
             <span class="s-amount">₹${s.amount}</span>
             <span class="badge-status ${isCompleted ? 'badge-completed' : 'badge-pending'}">${isCompleted?'COMPLETED':'PENDING'}</span>
@@ -373,17 +384,31 @@
 
     function openPayment(s) {
         selectedStudent = s;
+        const paid = Number(s.paid || 0);
+        const total = Number(s.amount || 0);
+        const remaining = Math.max(0, total - paid);
+
         document.getElementById('payStudentInfo').textContent = `${s.name} (ENRL: ${s.enrl})`;
-        document.getElementById('payAgreedAmt').textContent = s.amount;
-        document.getElementById('payAmount').value = s.amount;
+        document.getElementById('payAgreedAmt').textContent = total;
+
+        // Show progress info
+        const progress = document.getElementById('payProgressInfo');
+        if (paid > 0 && remaining > 0) {
+            progress.textContent = `Already paid: ₹${paid} · Remaining: ₹${remaining}`;
+        } else {
+            progress.textContent = '';
+        }
+
+        // Default amount to remaining (so next payment fully completes it if they pay the remainder)
+        document.getElementById('payAmount').value = remaining > 0 ? remaining : total;
         document.getElementById('payDate').value = new Date().toISOString().split('T')[0];
         document.getElementById('payModal').classList.add('active');
     }
 
     async function confirmPayment() {
         const date = document.getElementById('payDate').value;
-        const paidAmount = document.getElementById('payAmount').value;
-        if (!date || !paidAmount) { toast('Fill all fields'); return; }
+        const paidAmount = Number(document.getElementById('payAmount').value);
+        if (!date || !paidAmount || paidAmount <= 0) { toast('Enter a valid amount'); return; }
 
         const res = await api('savePayment', {
             className: currentClass,
@@ -395,10 +420,16 @@
 
         if (!res.success) { toast(res.message); return; }
         closeModal('payModal');
-        toast('Payment recorded, generating receipt...');
+
+        const fullyPaid = res.completed;
+        toast(fullyPaid ? 'Payment completed!' : 'Partial payment recorded');
 
         // Build receipt
         const rc = document.getElementById('receiptCard');
+        const statusLine = fullyPaid
+            ? `<div class="receipt-row"><span class="k">Status</span><span class="v" style="color:#16a34a;">COMPLETED</span></div>`
+            : `<div class="receipt-row"><span class="k">Status</span><span class="v" style="color:#dc2626;">PARTIAL (₹${res.totalPaid} / ₹${res.totalAmount})</span></div>`;
+
         rc.innerHTML = `
             <div class="receipt-header">
                 <h1>Raulathul Janna Madrasa</h1>
@@ -411,10 +442,11 @@
             <div class="receipt-row"><span class="k">Month</span><span class="v" style="text-transform:capitalize;">${selectedMonth}</span></div>
             <div class="receipt-row"><span class="k">Date</span><span class="v">${date}</span></div>
             <div class="receipt-total">
-                <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Amount Paid</div>
+                <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Amount Paid Now</div>
                 <div class="amt">₹${paidAmount}</div>
-                <div style="font-size:11px;color:#777;margin-top:4px;">out of ₹${res.totalAmount}</div>
+                <div style="font-size:11px;color:#777;margin-top:4px;">Total paid: ₹${res.totalPaid} of ₹${res.totalAmount}</div>
             </div>
+            ${statusLine}
             <div class="receipt-footer">Thank you! | Generated ${new Date().toLocaleString()}</div>
         `;
 
@@ -445,7 +477,8 @@
             </div>
             <div class="receipt-row"><span class="k">Class</span><span class="v">${currentClass}</span></div>
             <div class="receipt-row"><span class="k">Month</span><span class="v" style="text-transform:capitalize;">${selectedMonth}</span></div>
-            <div class="receipt-row"><span class="k">Students Paid</span><span class="v">${res.count}</span></div>
+            <div class="receipt-row"><span class="k">Students Completed</span><span class="v">${res.count}</span></div>
+            <div class="receipt-row"><span class="k">Partial Payments</span><span class="v">${res.partialCount || 0}</span></div>
             <div class="receipt-total">
                 <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Total Collected</div>
                 <div class="amt">₹${res.total}</div>
