@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - MIM</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Abel&family=Alfa+Slab+One&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --maindark: #0f0b0c;
+            --mainprimary: #7a38fc;
+            --mainsecondary: #febf00;
+            --shadesdark-5: #f3f3f3;
+            --shadesdark-30: #b7b6b6;
+            --shadessecondary-15: #fff5d9;
+            --header-height: 82px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Manrope', sans-serif; font-size: 13px; line-height: 1.5; color: var(--maindark); background: #f7f4ff; overflow-x: hidden; }
+        .container { width: 100%; max-width: 800px; margin: 0 auto; padding: 0 1rem; }
+
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background-color: #000; position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: var(--header-height); box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+        .nav-left { display: flex; align-items: center; gap: .75rem; }
+        .user-badge { display: flex; flex-direction: column; color: white; line-height: 1.1; }
+        .user-badge .uname { font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .5px; }
+        .user-badge .uclass { font-size: 11px; color: var(--mainsecondary); font-weight: 600; }
+        .logo-icon { width: 46px; height: 46px; background: var(--mainprimary); border-radius: 50%; display:flex; align-items:center; justify-content:center; color:white; font-weight: 800; font-size: 13px; }
+
+        .nav-links { display: none; gap: 1.5rem; align-items: center; list-style: none; }
+        .nav-link { color: var(--shadesdark-30); font-weight: 600; font-size: 15px; text-decoration: none; transition: color .3s; cursor: pointer; }
+        .nav-link:hover, .nav-link.active { color: white; }
+        .mobile-menu-btn { background: none; border: none; color: white; font-size: 1.6rem; cursor: pointer; display: block; }
+
+        .mobile-menu { display: none; position: fixed; top: var(--header-height); left: 0; right: 0; bottom: 0; background: var(--maindark); z-index: 999; padding: 2rem 1rem; overflow-y: auto; }
+        .mobile-menu.active { display: block; }
+        .mobile-menu-links { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+        .mobile-menu-links a { color: white; font-size: 1.1rem; font-weight: 700; padding: .75rem 0; text-decoration: none; display: block; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .mobile-menu-links a:hover { color: var(--mainprimary); }
+
+        @media (min-width: 1024px) {
+            .nav-links { display: flex; }
+            .mobile-menu-btn { display: none; }
+        }
+
+        .banner-section { color: black; padding: 3rem 0; min-height: 30vh; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; margin-top: var(--header-height); }
+        .banner-section::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-image: url('https://quaf2026.netlify.app/images/desktop-banner.png'); background-size: cover; background-position: center; background-repeat: no-repeat; z-index: -2; }
+        @media (max-width: 767px) {
+            .banner-section { padding: 1rem 0; min-height: 20vh; }
+            .banner-section::before { background-image: url('https://quaf2026.netlify.app/images/mobile-banner.png'); }
+        }
+
+        .section-padding { padding: 3rem 0; }
+        .authors-section { background-color: var(--shadessecondary-15); min-height: 60vh; }
+
+        .control-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; flex-wrap: wrap; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; padding: .65rem 1.25rem; border-radius: 6px; font-weight: 600; cursor: pointer; border: none; transition: all .3s; text-decoration: none; font-family: 'Manrope'; font-size: 14px; }
+        .btn-primary { background: var(--mainprimary); color: white; }
+        .btn-primary:hover { background: #6428e0; }
+        .btn-outline-dark { background: transparent; color: var(--maindark); border: 1.5px solid var(--maindark); }
+        .btn-outline-dark:hover { background: rgba(15,11,12,.05); }
+
+        .section-title { font-family: 'Alfa Slab One'; font-size: 1.8rem; margin-bottom: .25rem; }
+        .section-subtitle { color: #777; margin-bottom: 1.5rem; font-size: 13px; }
+
+        .authors-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .author-card {
+            display: flex; align-items: center; background: white; padding: 10px;
+            border-radius: 50px; box-shadow: 0 2px 5px rgba(0,0,0,.05);
+            transition: all .2s ease; border: 1px solid #f0f0f0; padding-right: 20px;
+        }
+        .author-card:hover { transform: translateX(5px); box-shadow: 0 5px 15px rgba(0,0,0,.1); border-color: var(--mainprimary); }
+
+        .author-img {
+            width: 50px; height: 50px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; color: white; font-size: 22px;
+        }
+        .author-img.male { background: linear-gradient(135deg, #4f9dff, #2563eb); }
+        .author-img.female { background: linear-gradient(135deg, #ff7eb3, #e11d90); }
+
+        .author-name { margin-left: 15px; font-size: 12px; font-weight: 700; color: var(--maindark); text-transform: uppercase; letter-spacing: .5px; }
+        .author-enrl { margin-left: 15px; font-size: 11px; color: #999; font-weight: 600; }
+        .author-body { display: flex; flex-direction: column; }
+
+        .author-link-btn {
+            margin-left: auto; color: #2563eb; font-size: 1.1rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            width: 35px; height: 35px; text-decoration: none; border-radius: 50%; transition: all .3s;
+        }
+        .author-link-btn:hover { color: #1d4ed8; background: #eff6ff; transform: scale(1.1); }
+
+        /* Modal */
+        .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem; }
+        .modal-backdrop.active { display: flex; }
+        .modal { background: white; border-radius: 14px; padding: 1.75rem; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+        .modal h3 { font-family: 'Alfa Slab One'; font-size: 1.3rem; margin-bottom: 1rem; }
+        .modal .form-group { margin-bottom: 1rem; }
+        .modal label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #555; margin-bottom: .35rem; }
+        .modal input, .modal select { width: 100%; padding: .75rem .9rem; border: 1.5px solid #e5e5e5; border-radius: 8px; font-family: 'Manrope'; font-size: 14px; }
+        .modal input:focus, .modal select:focus { outline: none; border-color: var(--mainprimary); }
+        .modal-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
+        .btn-outline { background: transparent; border: 1.5px solid #ddd; color: #555; }
+        .btn-outline:hover { background: #f5f5f5; }
+
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #999; }
+        .empty-state i { font-size: 3rem; color: #ddd; margin-bottom: 1rem; }
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: .75rem 1.5rem; border-radius: 8px; font-size: 13px; z-index: 3000; opacity: 0; transition: opacity .3s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,.7); z-index: 1500; align-items: center; justify-content: center; font-size: 20px; color: var(--mainprimary); }
+        .loading-overlay.active { display: flex; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo-icon">MIM</div>
+            <div class="user-badge">
+                <span class="uname" id="navUsername">Loading...</span>
+                <span class="uclass" id="navClass">-</span>
+            </div>
+        </div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <ul class="mobile-menu-links" id="mobileMenuLinks"></ul>
+    </div>
+
+    <section class="banner-section"></section>
+
+    <section class="authors-section section-padding">
+        <div class="container">
+            <div class="control-bar">
+                <div>
+                    <h2 class="section-title" id="sectionTitle">Students</h2>
+                    <p class="section-subtitle" id="sectionSubtitle">Manage students of your class.</p>
+                </div>
+                <button class="btn btn-primary" id="addStudentBtn" style="display:none;">
+                    <i class="fas fa-plus" style="margin-right:6px;"></i> Add Student
+                </button>
+            </div>
+
+            <div id="studentsArea" class="authors-list"></div>
+        </div>
+    </section>
+
+    <!-- Add Student Modal -->
+    <div class="modal-backdrop" id="addStudentModal">
+        <div class="modal">
+            <h3>Add Student</h3>
+            <div class="form-group">
+                <label>Enrollment Number</label>
+                <input type="text" id="newEnrl">
+            </div>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="newName">
+            </div>
+            <div class="form-group">
+                <label>Gender</label>
+                <select id="newGender">
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monthly Amount (₹)</label>
+                <input type="number" id="newAmount" min="0" step="1">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('addStudentModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveNewStudent()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="loading-overlay" id="loader"><i class="fas fa-spinner fa-spin"></i></div>
+
+<script>
+    // ============ CONFIG ============
+    const API_URL = 'YOUR_WEB_APP_URL_HERE';
+    const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+
+    // ============ AUTH GUARD ============
+    const raw = localStorage.getItem('mim_user');
+    if (!raw) { window.location.href = 'login.html'; }
+    const USER = JSON.parse(raw || '{}');
+
+    // ============ INIT UI ============
+    document.getElementById('navUsername').textContent = USER.username || '-';
+    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : (USER.class || '-');
+
+    const isAdmin = USER.role === 'admin';
+    const navItems = isAdmin ? [
+        { label: 'Users', href: 'users.html' },
+        { label: 'Classes', href: '#' },
+        { label: 'Months', href: 'months.html' },
+        { label: 'Logout', href: '#', action: 'logout' }
+    ] : [
+        { label: 'Students', href: '#' },
+        { label: 'Months', href: 'months.html' },
+        { label: 'Logout', href: '#', action: 'logout' }
+    ];
+
+    // Render nav
+    const navLinks = document.getElementById('navLinks');
+    const mobileLinks = document.getElementById('mobileMenuLinks');
+    navItems.forEach(item => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.textContent = item.label;
+        a.className = 'nav-link';
+        a.href = item.href;
+        if (item.action === 'logout') {
+            a.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        }
+        if (item.label === 'Students') a.classList.add('active');
+        li.appendChild(a);
+        navLinks.appendChild(li);
+
+        const mli = document.createElement('li');
+        const ma = document.createElement('a');
+        ma.textContent = item.label;
+        ma.href = item.href;
+        if (item.action === 'logout') {
+            ma.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        }
+        mli.appendChild(ma);
+        mobileLinks.appendChild(mli);
+    });
+
+    // mobile toggle
+    const mBtn = document.getElementById('mobileMenuBtn');
+    const mMen = document.getElementById('mobileMenu');
+    mBtn.addEventListener('click', () => {
+        mMen.classList.toggle('active');
+        mBtn.innerHTML = mMen.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+    });
+
+    // ============ API HELPER ============
+    async function api(action, params={}) {
+        document.getElementById('loader').classList.add('active');
+        try {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({ action, ...params })
+            });
+            return await res.json();
+        } finally {
+            document.getElementById('loader').classList.remove('active');
+        }
+    }
+
+    function toast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function doLogout() {
+        localStorage.removeItem('mim_user');
+        window.location.href = 'login.html';
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    // ============ STUDENT LIST ============
+    let currentClass = isAdmin ? '' : USER.class;
+
+    async function loadStudents() {
+        const area = document.getElementById('studentsArea');
+        area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div>';
+
+        if (isAdmin) {
+            // admin: show class selection
+            document.getElementById('addStudentBtn').style.display = 'none';
+            const classesRes = await api('getAllClasses');
+            if (!classesRes.success) { area.innerHTML = '<div class="empty-state">Error loading classes</div>'; return; }
+            // Show class selector
+            let html = '<p style="margin-bottom:1rem;color:#777;font-size:13px;">Select a class to manage:</p>';
+            html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem;">';
+            classesRes.classes.forEach(c => {
+                html += `<button class="btn btn-outline-dark" style="width:100%;justify-content:flex-start;" onclick="selectClass('${c}')"><i class="fas fa-layer-group" style="margin-right:8px;color:var(--mainprimary);"></i>${c}</button>`;
+            });
+            html += '</div>';
+            html += '<div id="adminStudentList"></div>';
+            area.innerHTML = html;
+            return;
+        }
+
+        // teacher: load own class
+        const res = await api('getStudents', { className: currentClass });
+        if (!res.success) { area.innerHTML = '<div class="empty-state">Error: ' + res.message + '</div>'; return; }
+        document.getElementById('addStudentBtn').style.display = 'inline-flex';
+        renderStudentList(res.students, currentClass);
+    }
+
+    async function selectClass(className) {
+        currentClass = className;
+        const area = document.getElementById('adminStudentList');
+        area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>';
+        const t = await api('getClassTeacher', { className });
+        const teacher = t.success ? t.teacher : 'Not assigned';
+        const res = await api('getStudents', { className });
+        if (!res.success) { area.innerHTML = 'Error: ' + res.message; return; }
+        
+        let html = `<div style="background:#fff;padding:1rem 1.25rem;border-radius:10px;margin-bottom:1rem;box-shadow:0 2px 5px rgba(0,0,0,.05);">
+            <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Class Teacher</div>
+            <div style="font-weight:800;font-size:16px;">${teacher}</div>
+        </div>`;
+        area.innerHTML = html + '<div id="adminStudentRender"></div>';
+        
+        // Also show Add Student button for admin
+        document.getElementById('addStudentBtn').style.display = 'inline-flex';
+        renderStudentList(res.students, className, 'adminStudentRender');
+    }
+
+    function renderStudentList(students, className, containerId='studentsArea') {
+        const container = document.getElementById(containerId);
+        if (!students || students.length === 0) {
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-user-slash"></i><p>No students yet.</p></div>';
+            return;
+        }
+        let html = '<div class="authors-list">';
+        students.forEach(s => {
+            const gender = (s.gender || 'male').toLowerCase();
+            const icon = gender === 'female' ? 'fa-venus' : 'fa-mars';
+            html += `
+                <div class="author-card">
+                    <div class="author-img ${gender}"><i class="fas ${icon}"></i></div>
+                    <div class="author-body">
+                        <div class="author-name">${s.name}</div>
+                        <div class="author-enrl">ENRL: ${s.enrl} • ₹${s.amount}/month</div>
+                    </div>
+                    <a href="student-profile.html?class=${className}&enrl=${encodeURIComponent(s.enrl)}" class="author-link-btn" title="View Profile">
+                        <i class="fas fa-pen"></i>
+                    </a>
+                </div>
+            `;
+        });
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    // ============ ADD STUDENT ============
+    document.getElementById('addStudentBtn').addEventListener('click', () => {
+        if (!currentClass) { toast('Select a class first'); return; }
+        document.getElementById('newEnrl').value = '';
+        document.getElementById('newName').value = '';
+        document.getElementById('newGender').value = 'male';
+        document.getElementById('newAmount').value = '';
+        document.getElementById('addStudentModal').classList.add('active');
+    });
+
+    async function saveNewStudent() {
+        const enrl = document.getElementById('newEnrl').value.trim();
+        const name = document.getElementById('newName').value.trim();
+        const gender = document.getElementById('newGender').value;
+        const amount = document.getElementById('newAmount').value;
+        if (!enrl || !name || !amount) { toast('Fill all fields'); return; }
+        
+        const res = await api('addStudent', { className: currentClass, enrl, name, gender, amount });
+        if (res.success) {
+            toast('Student added!');
+            closeModal('addStudentModal');
+            if (isAdmin && currentClass) selectClass(currentClass);
+            else loadStudents();
+        } else {
+            toast(res.message || 'Failed');
+        }
+    }
+
+    // ============ START ============
+    loadStudents();
+</script>
+</body>
+</html>
