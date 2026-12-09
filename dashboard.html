@@ -45,7 +45,6 @@
             .mobile-menu-btn { display: none; }
         }
 
-        /* Banner - gradient only, no images */
         .banner-section {
             padding: 2.5rem 0;
             min-height: 25vh;
@@ -65,24 +64,9 @@
                               radial-gradient(circle at 80% 70%, rgba(254,191,0,.15) 0%, transparent 40%);
             pointer-events: none;
         }
-        .banner-content {
-            position: relative;
-            z-index: 2;
-            text-align: center;
-            color: white;
-        }
-        .banner-content h1 {
-            font-family: 'Alfa Slab One';
-            font-size: 1.9rem;
-            letter-spacing: .5px;
-            margin-bottom: .25rem;
-            text-shadow: 0 2px 10px rgba(0,0,0,.25);
-        }
-        .banner-content p {
-            font-size: 13px;
-            opacity: .9;
-            font-weight: 500;
-        }
+        .banner-content { position: relative; z-index: 2; text-align: center; color: white; }
+        .banner-content h1 { font-family: 'Alfa Slab One'; font-size: 1.9rem; letter-spacing: .5px; margin-bottom: .25rem; text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+        .banner-content p { font-size: 13px; opacity: .9; font-weight: 500; }
         @media (max-width: 767px) {
             .banner-section { padding: 1.5rem 0; min-height: 18vh; }
             .banner-content h1 { font-size: 1.5rem; }
@@ -101,6 +85,19 @@
 
         .section-title { font-family: 'Alfa Slab One'; font-size: 1.8rem; margin-bottom: .25rem; }
         .section-subtitle { color: #777; margin-bottom: 1.5rem; font-size: 13px; }
+
+        /* Class selector for multi-class teachers */
+        .class-selector-bar {
+            display: flex; align-items: center; gap: .75rem;
+            margin-bottom: 1.25rem; flex-wrap: wrap;
+        }
+        .class-selector-bar label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #555; }
+        .class-selector-bar select {
+            padding: .6rem 1rem; border: 1.5px solid #e5e5e5; border-radius: 8px;
+            font-family: 'Manrope'; font-size: 14px; background: white; font-weight: 600;
+            min-width: 160px;
+        }
+        .class-selector-bar select:focus { outline: none; border-color: var(--mainprimary); }
 
         .authors-list { display: flex; flex-direction: column; gap: 12px; }
 
@@ -130,7 +127,6 @@
         }
         .author-link-btn:hover { color: #1d4ed8; background: #eff6ff; transform: scale(1.1); }
 
-        /* Modal */
         .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem; }
         .modal-backdrop.active { display: flex; }
         .modal { background: white; border-radius: 14px; padding: 1.75rem; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
@@ -169,7 +165,6 @@
         <ul class="mobile-menu-links" id="mobileMenuLinks"></ul>
     </div>
 
-    <!-- Banner: gradient only, no images -->
     <section class="banner-section">
         <div class="banner-content">
             <h1>Raulathul Janna Madrasa</h1>
@@ -189,11 +184,16 @@
                 </button>
             </div>
 
+            <!-- Class selector (only shown for teachers with multiple classes) -->
+            <div class="class-selector-bar" id="classSelectorBar" style="display:none;">
+                <label>Class</label>
+                <select id="teacherClassSelect" onchange="onTeacherClassChange(this.value)"></select>
+            </div>
+
             <div id="studentsArea" class="authors-list"></div>
         </div>
     </section>
 
-    <!-- Add Student Modal -->
     <div class="modal-backdrop" id="addStudentModal">
         <div class="modal">
             <h3>Add Student</h3>
@@ -227,18 +227,24 @@
     <div class="loading-overlay" id="loader"><i class="fas fa-spinner fa-spin"></i></div>
 
 <script>
-    // ============ CONFIG ============
     const API_URL = 'https://script.google.com/macros/s/AKfycbxlrcJ782kFYDFRDro8LpkBDeAZPJG6xj9EosMa5Sm98Cb0GRAcCptF5dax0_WzIVHp/exec';
     const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 
-    // ============ AUTH GUARD ============
     const raw = localStorage.getItem('RJM_user');
     if (!raw) { window.location.href = 'index.html'; }
     const USER = JSON.parse(raw || '{}');
 
-    // ============ INIT UI ============
+    // Parse classes for backward compatibility
+    function parseClasses(cell) {
+        if (cell === null || cell === undefined) return [];
+        return String(cell).split(',').map(s => s.trim()).filter(s => s !== '' && s.toLowerCase() !== 'admin');
+    }
+
+    // Figure out teacher's classes (from stored classes array or parse raw string)
+    let teacherClasses = USER.role === 'admin' ? [] : (Array.isArray(USER.classes) && USER.classes.length ? USER.classes : parseClasses(USER.class));
+
     document.getElementById('navUsername').textContent = USER.username || '-';
-    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : (USER.class || '-');
+    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : (teacherClasses.join(', ') || '-');
 
     const isAdmin = USER.role === 'admin';
     const navItems = isAdmin ? [
@@ -252,7 +258,6 @@
         { label: 'Logout', href: '#', action: 'logout' }
     ];
 
-    // Render nav
     const navLinks = document.getElementById('navLinks');
     const mobileLinks = document.getElementById('mobileMenuLinks');
     navItems.forEach(item => {
@@ -279,7 +284,6 @@
         mobileLinks.appendChild(mli);
     });
 
-    // mobile toggle
     const mBtn = document.getElementById('mobileMenuBtn');
     const mMen = document.getElementById('mobileMenu');
     mBtn.addEventListener('click', () => {
@@ -287,7 +291,6 @@
         mBtn.innerHTML = mMen.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
     });
 
-    // ============ API HELPER ============
     async function api(action, params={}) {
         document.getElementById('loader').classList.add('active');
         try {
@@ -316,38 +319,85 @@
 
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
-    // ============ STUDENT LIST ============
-    let currentClass = isAdmin ? '' : USER.class;
+    // ============ STATE ============
+    let currentClass = isAdmin ? '' : (teacherClasses[0] || '');
 
-    async function loadStudents() {
-        const area = document.getElementById('studentsArea');
-        area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div>';
-
+    // ============ LOADER ============
+    async function init() {
         if (isAdmin) {
-            // admin: show class selection
+            await loadAdminView();
+        } else {
+            // Refresh classes from server in case admin changed them
+            const tc = await api('getTeacherClasses', { username: USER.username });
+            if (tc.success && Array.isArray(tc.classes) && tc.classes.length) {
+                teacherClasses = tc.classes;
+                currentClass = teacherClasses[0];
+                document.getElementById('navClass').textContent = teacherClasses.join(', ');
+            }
+            await loadTeacherView();
+        }
+    }
+
+    // ============ TEACHER VIEW ============
+    async function loadTeacherView() {
+        const area = document.getElementById('studentsArea');
+        if (!teacherClasses.length) {
+            area.innerHTML = '<div class="empty-state"><i class="fas fa-user-slash"></i><p>No classes assigned. Contact the admin.</p></div>';
             document.getElementById('addStudentBtn').style.display = 'none';
-            const classesRes = await api('getAllClasses');
-            if (!classesRes.success) { area.innerHTML = '<div class="empty-state">Error loading classes</div>'; return; }
-            // Show class selector
-            let html = '<p style="margin-bottom:1rem;color:#777;font-size:13px;">Select a class to manage:</p>';
-            html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem;">';
-            classesRes.classes.forEach(c => {
-                html += `<button class="btn btn-outline-dark" style="width:100%;justify-content:flex-start;" onclick="selectClass('${c}')"><i class="fas fa-layer-group" style="margin-right:8px;color:var(--mainprimary);"></i>${c}</button>`;
-            });
-            html += '</div>';
-            html += '<div id="adminStudentList"></div>';
-            area.innerHTML = html;
             return;
         }
 
-        // teacher: load own class
-        const res = await api('getStudents', { className: currentClass });
-        if (!res.success) { area.innerHTML = '<div class="empty-state">Error: ' + res.message + '</div>'; return; }
+        // Show class selector if teacher has multiple classes
+        const selectorBar = document.getElementById('classSelectorBar');
+        const selector = document.getElementById('teacherClassSelect');
+        if (teacherClasses.length > 1) {
+            selectorBar.style.display = 'flex';
+            selector.innerHTML = teacherClasses.map(c =>
+                `<option value="${c}" ${c === currentClass ? 'selected' : ''}>${c}</option>`
+            ).join('');
+        } else {
+            selectorBar.style.display = 'none';
+        }
+
         document.getElementById('addStudentBtn').style.display = 'inline-flex';
-        renderStudentList(res.students, currentClass);
+        document.getElementById('sectionSubtitle').textContent = `Manage students of ${currentClass}.`;
+        await loadStudentsForClass(currentClass);
     }
 
-    async function selectClass(className) {
+    function onTeacherClassChange(c) {
+        currentClass = c;
+        document.getElementById('sectionSubtitle').textContent = `Manage students of ${currentClass}.`;
+        loadStudentsForClass(currentClass);
+    }
+
+    async function loadStudentsForClass(className) {
+        const area = document.getElementById('studentsArea');
+        area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div>';
+        const res = await api('getStudents', { className });
+        if (!res.success) { area.innerHTML = '<div class="empty-state">Error: ' + res.message + '</div>'; return; }
+        renderStudentList(res.students, className);
+    }
+
+    // ============ ADMIN VIEW ============
+    async function loadAdminView() {
+        document.getElementById('addStudentBtn').style.display = 'none';
+        const area = document.getElementById('studentsArea');
+        area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading classes...</p></div>';
+
+        const classesRes = await api('getAllClasses');
+        if (!classesRes.success) { area.innerHTML = '<div class="empty-state">Error loading classes</div>'; return; }
+
+        let html = '<p style="margin-bottom:1rem;color:#777;font-size:13px;">Select a class to manage:</p>';
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem;">';
+        classesRes.classes.forEach(c => {
+            html += `<button class="btn btn-outline-dark" style="width:100%;justify-content:flex-start;" onclick="selectAdminClass('${c}')"><i class="fas fa-layer-group" style="margin-right:8px;color:var(--mainprimary);"></i>${c}</button>`;
+        });
+        html += '</div>';
+        html += '<div id="adminStudentList"></div>';
+        area.innerHTML = html;
+    }
+
+    async function selectAdminClass(className) {
         currentClass = className;
         const area = document.getElementById('adminStudentList');
         area.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i></div>';
@@ -355,18 +405,18 @@
         const teacher = t.success ? t.teacher : 'Not assigned';
         const res = await api('getStudents', { className });
         if (!res.success) { area.innerHTML = 'Error: ' + res.message; return; }
-        
+
         let html = `<div style="background:#fff;padding:1rem 1.25rem;border-radius:10px;margin-bottom:1rem;box-shadow:0 2px 5px rgba(0,0,0,.05);">
             <div style="font-size:11px;color:#999;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Class Teacher</div>
             <div style="font-weight:800;font-size:16px;">${teacher}</div>
         </div>`;
         area.innerHTML = html + '<div id="adminStudentRender"></div>';
-        
-        // Also show Add Student button for admin
+
         document.getElementById('addStudentBtn').style.display = 'inline-flex';
         renderStudentList(res.students, className, 'adminStudentRender');
     }
 
+    // ============ SHARED STUDENT LIST ============
     function renderStudentList(students, className, containerId='studentsArea') {
         const container = document.getElementById(containerId);
         if (!students || students.length === 0) {
@@ -410,20 +460,19 @@
         const gender = document.getElementById('newGender').value;
         const amount = document.getElementById('newAmount').value;
         if (!enrl || !name || !amount) { toast('Fill all fields'); return; }
-        
+
         const res = await api('addStudent', { className: currentClass, enrl, name, gender, amount });
         if (res.success) {
             toast('Student added!');
             closeModal('addStudentModal');
-            if (isAdmin && currentClass) selectClass(currentClass);
-            else loadStudents();
+            if (isAdmin && currentClass) selectAdminClass(currentClass);
+            else loadStudentsForClass(currentClass);
         } else {
             toast(res.message || 'Failed');
         }
     }
 
-    // ============ START ============
-    loadStudents();
+    init();
 </script>
 </body>
 </html>
