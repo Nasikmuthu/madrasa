@@ -64,6 +64,8 @@
         .btn-primary:hover { background:#6428e0; }
         .btn-outline-dark { background:transparent; color:var(--maindark); border:1.5px solid var(--maindark); }
         .btn-outline-dark:hover { background:rgba(15,11,12,.05); }
+        .btn-danger { background:#dc2626; color:white; }
+        .btn-danger:hover { background:#b91c1c; }
         .btn-sm { padding:.45rem .85rem; font-size:12px; }
         .btn-success { background:#16a34a; color:white; }
         .btn-success:hover { background:#15803d; }
@@ -72,7 +74,6 @@
         .class-selector label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#555; display:block; margin-bottom:.35rem; }
         .class-selector select { padding:.7rem 1rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; background:white; min-width:200px; font-weight:600; }
 
-        /* Date add row */
         .date-bar {
             display:flex; gap:.5rem; align-items:flex-end; flex-wrap:wrap;
             background:white; padding:1rem; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.05);
@@ -82,7 +83,6 @@
         .date-bar label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#555; display:block; margin-bottom:.35rem; }
         .date-bar input { padding:.6rem .8rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; }
 
-        /* Dates list */
         .dates-list { display:flex; flex-direction:column; gap:10px; }
         .date-card {
             background:white; padding:14px 18px; border-radius:12px;
@@ -95,7 +95,6 @@
         .date-card .d-meta { font-size:11px; color:#999; }
         .date-card .d-actions { display:flex; gap:.4rem; }
 
-        /* Modal */
         .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:2000; align-items:center; justify-content:center; padding:1rem; }
         .modal-backdrop.active { display:flex; }
         .modal { background:white; border-radius:14px; padding:1.5rem; width:100%; max-width:480px; max-height:90vh; overflow-y:auto; }
@@ -104,10 +103,7 @@
         .modal-actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
         .btn-outline { background:transparent; border:1.5px solid #ddd; color:#555; }
 
-        /* Attendance checkbox list */
-        .att-toolbar {
-            display:flex; gap:.5rem; margin-bottom:.75rem; flex-wrap:wrap;
-        }
+        .att-toolbar { display:flex; gap:.5rem; margin-bottom:.75rem; flex-wrap:wrap; }
         .att-list { display:flex; flex-direction:column; gap:6px; max-height:320px; overflow-y:auto; padding-right:4px; }
         .att-row {
             display:flex; align-items:center; gap:.6rem;
@@ -123,12 +119,8 @@
         .att-row .ar-status.present { background:#dcfce7; color:#16a34a; }
         .att-row .ar-status.absent { background:#fee2e2; color:#dc2626; }
 
-        /* Receipt (pdf) */
         #pdfHidden { position:fixed; left:-9999px; top:0; }
-        .pdf-card {
-            width:600px; background:white; padding:30px;
-            font-family:'Manrope',sans-serif;
-        }
+        .pdf-card { width:600px; background:white; padding:30px; font-family:'Manrope',sans-serif; }
         .pdf-header { text-align:center; border-bottom:3px solid #7a38fc; padding-bottom:12px; margin-bottom:16px; }
         .pdf-header h1 { font-family:'Alfa Slab One'; font-size:20px; color:#7a38fc; margin-bottom:4px; }
         .pdf-header p { font-size:12px; color:#555; }
@@ -191,6 +183,19 @@
             <div class="modal-actions">
                 <button class="btn btn-outline" onclick="closeModal('attModal')">Cancel</button>
                 <button class="btn btn-primary" onclick="saveAttendance()"><i class="fas fa-save" style="margin-right:6px;"></i> Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete confirm modal -->
+    <div class="modal-backdrop" id="deleteModal">
+        <div class="modal">
+            <h3 style="color:#dc2626;">Delete Attendance</h3>
+            <p style="font-size:13px;color:#555;margin-bottom:1rem;" id="deleteInfo"></p>
+            <p style="font-size:12px;color:#999;margin-bottom:1rem;">This will permanently remove the attendance record for this date. This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('deleteModal')">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDeleteDate()"><i class="fas fa-trash" style="margin-right:6px;"></i> Delete</button>
             </div>
         </div>
     </div>
@@ -259,7 +264,6 @@
         } finally { document.getElementById('loader').classList.remove('active'); }
     }
 
-    // Format a date input value (YYYY-MM-DD) → "DD/MM/YYYY-Weekday"
     function toDateLabel(inputValue) {
         if (!inputValue) return '';
         const d = new Date(inputValue + 'T00:00:00');
@@ -274,7 +278,8 @@
     let currentClass = isAdmin ? '' : (teacherClasses[0] || '');
     let allClasses = [];
     let currentDates = [];
-    let currentEditDate = null; // label like "09/12/2026-Wednesday"
+    let currentEditDate = null;
+    let pendingDeleteDate = null;   // NEW: date awaiting confirmation
 
     // ============ MAIN VIEW ============
     async function renderMain() {
@@ -294,7 +299,6 @@
                 </select>
             </div>`;
         } else {
-            // Refresh teacher classes
             const tc = await api('getTeacherClasses', { username: USER.username });
             if (tc.success && Array.isArray(tc.classes) && tc.classes.length) {
                 teacherClasses = tc.classes;
@@ -365,8 +369,9 @@
                     <div class="d-meta">Click "Edit" to change statuses</div>
                 </div>
                 <div class="d-actions">
-                    <button class="btn btn-outline-dark btn-sm" onclick="openAttendanceModal('${dl}')"><i class="fas fa-edit"></i></button>
-                    <button class="btn btn-primary btn-sm" onclick="downloadDayPDF('${dl}')"><i class="fas fa-download"></i></button>
+                    <button class="btn btn-outline-dark btn-sm" onclick="openAttendanceModal('${dl}')" title="Edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-primary btn-sm" onclick="downloadDayPDF('${dl}')" title="Download"><i class="fas fa-download"></i></button>
+                    <button class="btn btn-danger btn-sm" onclick="openDeleteDate('${dl}')" title="Delete this date"><i class="fas fa-trash"></i></button>
                 </div>
             </div>`;
         });
@@ -382,8 +387,31 @@
             openAttendanceModal(label);
             return;
         }
-        // Add by opening the modal in "new" state; saving will create the column
         openAttendanceModal(label);
+    }
+
+    // ============ DELETE DATE ============
+    function openDeleteDate(dateLabel) {
+        pendingDeleteDate = dateLabel;
+        document.getElementById('deleteInfo').textContent =
+            `Are you sure you want to delete the attendance record for "${dateLabel}" in ${currentClass}?`;
+        document.getElementById('deleteModal').classList.add('active');
+    }
+
+    async function confirmDeleteDate() {
+        if (!pendingDeleteDate) return;
+        const r = await api('deleteAttendanceDate', {
+            className: currentClass,
+            dateLabel: pendingDeleteDate
+        });
+        if (r.success) {
+            toast('Attendance deleted');
+            closeModal('deleteModal');
+            pendingDeleteDate = null;
+            loadDates();
+        } else {
+            toast(r.message || 'Failed to delete');
+        }
     }
 
     // ============ MODAL ============
@@ -395,7 +423,6 @@
         const list = document.getElementById('attList');
         list.innerHTML = '<div style="text-align:center;padding:1.5rem;"><i class="fas fa-spinner fa-spin"></i></div>';
 
-        // Get students (from class sheet) + existing attendance
         const [studentsRes, attRes] = await Promise.all([
             api('getStudents', { className: currentClass }),
             api('getAttendance', { className: currentClass, dateLabel })
@@ -522,8 +549,6 @@
         try {
             const card = document.getElementById('pdfCard');
             const canvas = await html2canvas(card, { backgroundColor: '#ffffff', scale: 2 });
-            const { jsPDF } = window.jspdf || {};
-            // Use html2canvas → image download (we aren't pulling in jsPDF on this page)
             const link = document.createElement('a');
             link.download = `Attendance_${currentClass}_${dateLabel.replace(/[\\/:*?"<>|]/g,'-')}.png`;
             link.href = canvas.toDataURL('image/png');
