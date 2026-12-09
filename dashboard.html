@@ -190,7 +190,7 @@
 
     // ============ AUTH GUARD ============
     const raw = localStorage.getItem('mim_user');
-    if (!raw) { window.location.href = 'login.html'; }
+    if (!raw) { window.location.href = 'index.html'; }
     const USER = JSON.parse(raw || '{}');
 
     // ============ INIT UI ============
@@ -268,7 +268,7 @@
 
     function doLogout() {
         localStorage.removeItem('mim_user');
-        window.location.href = 'login.html';
+        window.location.href = 'index.html';
     }
 
     function closeModal(id) { document.getElementById(id).classList.remove('active'); }
