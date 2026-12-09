@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Months - MIM</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Abel&family=Alfa+Slab+One&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --maindark: #0f0b0c;
+            --mainprimary: #7a38fc;
+            --mainsecondary: #febf00;
+            --shadessecondary-15: #fff5d9;
+            --header-height: 82px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Manrope',sans-serif; font-size:13px; color:var(--maindark); background:#f7f4ff; }
+        .container { width:100%; max-width:800px; margin:0 auto; padding:0 1rem; }
+        .navbar { display:flex; justify-content:space-between; align-items:center; padding:1rem; background:#000; position:fixed; top:0; left:0; right:0; z-index:1000; height:var(--header-height); }
+        .nav-left { display:flex; align-items:center; gap:.75rem; }
+        .user-badge { display:flex; flex-direction:column; color:white; line-height:1.1; }
+        .user-badge .uname { font-weight:800; font-size:15px; text-transform:uppercase; }
+        .user-badge .uclass { font-size:11px; color:var(--mainsecondary); font-weight:600; }
+        .logo-icon { width:46px; height:46px; background:var(--mainprimary); border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; font-size:13px; }
+        .nav-links { display:none; gap:1.5rem; align-items:center; list-style:none; }
+        .nav-link { color:#b7b6b6; font-weight:600; font-size:15px; text-decoration:none; cursor:pointer; }
+        .nav-link:hover, .nav-link.active { color:white; }
+        .mobile-menu-btn { background:none; border:none; color:white; font-size:1.6rem; cursor:pointer; }
+        .mobile-menu { display:none; position:fixed; top:var(--header-height); left:0; right:0; bottom:0; background:var(--maindark); z-index:999; padding:2rem 1rem; }
+        .mobile-menu.active { display:block; }
+        .mobile-menu a { color:white; font-size:1.1rem; font-weight:700; padding:.75rem 0; display:block; border-bottom:1px solid rgba(255,255,255,.08); text-decoration:none; }
+        @media(min-width:1024px){ .nav-links{display:flex;} .mobile-menu-btn{display:none;} }
+
+        .banner-section { padding:3rem 0; min-height:30vh; position:relative; overflow:hidden; margin-top:var(--header-height); display:flex; align-items:center; justify-content:center; }
+        .banner-section::before { content:''; position:absolute; inset:0; background:url('https://quaf2026.netlify.app/images/desktop-banner.png') center/cover no-repeat; z-index:-2; }
+        @media (max-width:767px) {
+            .banner-section { min-height:20vh; padding:1rem 0; }
+            .banner-section::before { background-image:url('https://quaf2026.netlify.app/images/mobile-banner.png'); }
+        }
+
+        .section-padding { padding:2.5rem 0; }
+        .authors-section { background:var(--shadessecondary-15); min-height:60vh; }
+        .section-title { font-family:'Alfa Slab One'; font-size:1.8rem; margin-bottom:.25rem; }
+        .section-subtitle { color:#777; font-size:13px; margin-bottom:1.5rem; }
+
+        .btn { display:inline-flex; align-items:center; justify-content:center; padding:.65rem 1.25rem; border-radius:6px; font-weight:600; cursor:pointer; border:none; transition:all .3s; text-decoration:none; font-family:'Manrope'; font-size:14px; }
+        .btn-primary { background:var(--mainprimary); color:white; }
+        .btn-primary:hover { background:#6428e0; }
+        .btn-outline-dark { background:transparent; color:var(--maindark); border:1.5px solid var(--maindark); }
+        .btn-outline-dark:hover { background:rgba(15,11,12,.05); }
+        .btn-sm { padding:.45rem .85rem; font-size:12px; }
+
+        .class-selector { margin-bottom:1.5rem; }
+        .class-selector select { padding:.75rem 1rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; background:white; min-width:180px; }
+
+        .months-grid { display:flex; flex-direction:column; gap:12px; }
+        .month-card {
+            background:white; padding:16px 20px; border-radius:12px;
+            box-shadow:0 2px 8px rgba(0,0,0,.05); cursor:pointer;
+            transition:all .2s; display:flex; align-items:center; justify-content:space-between;
+        }
+        .month-card:hover { box-shadow:0 6px 20px rgba(122,56,252,.15); transform:translateY(-2px); }
+        .month-card .mname { font-weight:800; font-size:15px; text-transform:capitalize; }
+        .month-stats { display:flex; gap:1.25rem; }
+        .mstat { display:flex; flex-direction:column; align-items:center; }
+        .mstat .num { font-weight:800; font-size:16px; }
+        .mstat .lbl { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#999; font-weight:700; }
+        .num.green { color:#16a34a; }
+        .num.red { color:#dc2626; }
+
+        .back-bar { margin-bottom:1.5rem; }
+
+        .student-list { display:flex; flex-direction:column; gap:10px; margin-top:1rem; }
+        .student-row {
+            display:flex; align-items:center; background:white; padding:12px 16px;
+            border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,.04);
+            cursor:pointer; transition:all .2s;
+        }
+        .student-row:hover { box-shadow:0 4px 12px rgba(122,56,252,.12); }
+        .s-icon { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:white; font-size:15px; margin-right:12px; flex-shrink:0; }
+        .s-icon.male { background:linear-gradient(135deg,#4f9dff,#2563eb); }
+        .s-icon.female { background:linear-gradient(135deg,#ff7eb3,#e11d90); }
+        .s-info { flex:1; }
+        .s-name { font-weight:700; font-size:13px; text-transform:uppercase; }
+        .s-enrl { font-size:11px; color:#999; }
+        .s-amount { font-weight:700; color:var(--mainprimary); font-size:13px; margin-right:8px; }
+        .badge-status { padding:4px 10px; border-radius:12px; font-size:10px; font-weight:800; }
+        .badge-completed { background:#dcfce7; color:#16a34a; }
+        .badge-pending { background:#fee2e2; color:#dc2626; }
+
+        .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:2000; align-items:center; justify-content:center; padding:1rem; }
+        .modal-backdrop.active { display:flex; }
+        .modal { background:white; border-radius:14px; padding:1.75rem; width:100%; max-width:420px; }
+        .modal h3 { font-family:'Alfa Slab One'; font-size:1.3rem; margin-bottom:1rem; }
+        .modal .form-group { margin-bottom:1rem; }
+        .modal label { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:#555; margin-bottom:.35rem; }
+        .modal input { width:100%; padding:.75rem .9rem; border:1.5px solid #e5e5e5; border-radius:8px; font-family:'Manrope'; font-size:14px; }
+        .modal input:focus { outline:none; border-color:var(--mainprimary); }
+        .modal-actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+        .btn-outline { background:transparent; border:1.5px solid #ddd; color:#555; }
+
+        /* Receipt - hidden until capture */
+        #receiptHidden { position:fixed; left:-9999px; top:0; }
+        .receipt-card {
+            width:400px; background:white; padding:28px; border-radius:12px;
+            font-family:'Manrope',sans-serif; border:2px dashed #7a38fc;
+        }
+        .receipt-header { text-align:center; border-bottom:2px solid #7a38fc; padding-bottom:14px; margin-bottom:16px; }
+        .receipt-header h1 { font-family:'Alfa Slab One'; font-size:18px; color:#7a38fc; margin-bottom:4px; }
+        .receipt-header p { font-size:11px; color:#777; }
+        .receipt-row { display:flex; justify-content:space-between; padding:8px 0; font-size:13px; border-bottom:1px solid #f0f0f0; }
+        .receipt-row .k { color:#777; font-weight:600; }
+        .receipt-row .v { font-weight:800; color:#0f0b0c; text-align:right; }
+        .receipt-total { background:#f7f4ff; margin-top:14px; padding:14px; border-radius:8px; text-align:center; }
+        .receipt-total .amt { font-family:'Alfa Slab One'; font-size:26px; color:#7a38fc; }
+        .receipt-footer { text-align:center; margin-top:14px; font-size:9px; color:#999; }
+
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#333; color:white; padding:.75rem 1.5rem; border-radius:8px; font-size:13px; z-index:3000; opacity:0; transition:opacity .3s; pointer-events:none; }
+        .toast.show { opacity:1; }
+        .loading-overlay { display:none; position:fixed; inset:0; background:rgba(255,255,255,.7); z-index:1500; align-items:center; justify-content:center; font-size:20px; color:var(--mainprimary); }
+        .loading-overlay.active { display:flex; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo-icon">MIM</div>
+            <div class="user-badge">
+                <span class="uname" id="navUsername">-</span>
+                <span class="uclass" id="navClass">-</span>
+            </div>
+        </div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+    </nav>
+    <div class="mobile-menu" id="mobileMenu"><ul id="mobileLinks" style="list-style:none;"></ul></div>
+
+    <section class="banner-section"></section>
+
+    <section class="authors-section section-padding">
+        <div class="container">
+            <div class="back-bar" id="backBar"></div>
+            <div id="mainArea"></div>
+        </div>
+    </section>
+
+    <!-- Payment Modal -->
+    <div class="modal-backdrop" id="payModal">
+        <div class="modal">
+            <h3>Record Payment</h3>
+            <p id="payStudentInfo" style="color:#777;font-size:12px;margin-bottom:1rem;"></p>
+            <div class="form-group"><label>Date</label><input type="date" id="payDate"></div>
+            <div class="form-group"><label>Amount Paid (₹)</label><input type="number" id="payAmount" min="0"></div>
+            <p style="font-size:12px;color:#777;">Agreed monthly: ₹<span id="payAgreedAmt">0</span></p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeModal('payModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmPayment()"><i class="fas fa-receipt" style="margin-right:6px;"></i> Generate Receipt</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt capture area -->
+    <div id="receiptHidden">
+        <div class="receipt-card" id="receiptCard"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+    <div class="loading-overlay" id="loader"><i class="fas fa-spinner fa-spin"></i></div>
+
+<script>
+    const API_URL = 'YOUR_WEB_APP_URL_HERE';
+    const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+
+    const raw = localStorage.getItem('mim_user');
+    if (!raw) window.location.href = 'login.html';
+    const USER = JSON.parse(raw);
+    document.getElementById('navUsername').textContent = USER.username;
+    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : USER.class;
+
+    const isAdmin = USER.role === 'admin';
+    const navItems = isAdmin ? [
+        { label:'Users', href:'users.html' },
+        { label:'Classes', href:'dashboard.html' },
+        { label:'Months', href:'months.html' },
+        { label:'Logout', href:'#', action:'logout' }
+    ] : [
+        { label:'Students', href:'dashboard.html' },
+        { label:'Months', href:'months.html' },
+        { label:'Logout', href:'#', action:'logout' }
+    ];
+    const navLinks = document.getElementById('navLinks');
+    const mobileLinks = document.getElementById('mobileLinks');
+    navItems.forEach(item => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.textContent = item.label; a.className = 'nav-link'; a.href = item.href;
+        if (item.label === 'Months') a.classList.add('active');
+        if (item.action === 'logout') a.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        li.appendChild(a); navLinks.appendChild(li);
+        const mli = document.createElement('li');
+        const ma = document.createElement('a');
+        ma.textContent = item.label; ma.href = item.href; ma.style.cssText = 'color:white;font-size:1.1rem;font-weight:700;padding:.75rem 0;display:block;border-bottom:1px solid rgba(255,255,255,.08);text-decoration:none;';
+        if (item.action === 'logout') ma.addEventListener('click', e => { e.preventDefault(); doLogout(); });
+        mli.appendChild(ma); mobileLinks.appendChild(mli);
+    });
+    const mBtn = document.getElementById('mobileMenuBtn');
+    const mMen = document.getElementById('mobileMenu');
+    mBtn.addEventListener('click', () => { mMen.classList.toggle('active'); mBtn.innerHTML = mMen.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>'; });
+
+    function doLogout() { localStorage.removeItem('mim_user'); window.location.href = 'login.html'; }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+    function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+    async function api(action, params={}) {
+        document.getElementById('loader').classList.add('active');
+        try {
+            const res = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain'}, body:JSON.stringify({action, ...params}) });
+            return await res.json();
+        } finally { document.getElementById('loader').classList.remove('active'); }
+    }
+
+    let currentClass = isAdmin ? '' : USER.class;
+    let selectedMonth = null;
+    let selectedStudent = null;
+    let allClasses = [];
+
+    // ============ VIEW: months list ============
+    async function showMonthsList() {
+        selectedMonth = null;
+        let html = '';
+        document.getElementById('backBar').innerHTML = '<a href="dashboard.html" class="btn btn-outline-dark"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Back</a>';
+        
+        if (isAdmin) {
+            if (!allClasses.length) {
+                const r = await api('getAllClasses');
+                allClasses = r.classes || [];
+            }
+            html += `<div class="class-selector">
+                <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#555;display:block;margin-bottom:.35rem;">Select Class</label>
+                <select id="classSelect" onchange="onClassChange(this.value)">
+                    <option value="">-- Choose class --</option>
+                    ${allClasses.map(c => `<option value="${c}" ${currentClass===c?'selected':''}>${c}</option>`).join('')}
+                </select>
+            </div>`;
+        }
+        
+        html += `<h2 class="section-title">Monthly Overview</h2>
+            <p class="section-subtitle">Select a month to manage payments.</p>
+            <div id="monthsWrap" class="months-grid"><div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div></div>`;
+        document.getElementById('mainArea').innerHTML = html;
+
+        if (currentClass) loadMonthsForClass();
+    }
+
+    function onClassChange(c) {
+        currentClass = c;
+        if (c) loadMonthsForClass();
+        else document.getElementById('monthsWrap').innerHTML = '<p style="text-align:center;color:#999;">Select a class above</p>';
+    }
+
+    async function loadMonthsForClass() {
+        const wrap = document.getElementById('monthsWrap');
+        wrap.innerHTML = '<div style="text-align:center;padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div>';
+        
+        const results = await Promise.all(MONTHS.map(m => api('getMonthStats', { className: currentClass, month: m })));
+        let html = '';
+        MONTHS.forEach((m, i) => {
+            const r = results[i];
+            const comp = r.success ? r.completed : 0;
+            const pend = r.success ? r.pending : 0;
+            html += `<div class="month-card" onclick="openMonth('${m}')">
+                <div class="mname">${m}</div>
+                <div class="month-stats">
+                    <div class="mstat"><span class="num green">${comp}</span><span class="lbl">Done</span></div>
+                    <div class="mstat"><span class="num red">${pend}</span><span class="lbl">Pending</span></div>
+                </div>
+            </div>`;
+        });
+        wrap.innerHTML = html;
+    }
+
+    // ============ VIEW: month detail ============
+    async function openMonth(month) {
+        selectedMonth = month;
+        const res = await api('getMonthDetail', { className: currentClass, month });
+        if (!res.success) { toast(res.message); return; }
+
+        document.getElementById('backBar').innerHTML = `<a class="btn btn-outline-dark" onclick="showMonthsList()" style="cursor:pointer;"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Back to Months</a>`;
+
+        let html = `<h2 class="section-title" style="text-transform:capitalize;">${month}</h2>
+            <p class="section-subtitle">${currentClass} • ${res.completed.length} completed, ${res.pending.length} pending</p>
+            <button class="btn btn-primary" onclick="downloadMonthReceipt()" style="margin-bottom:1rem;"><i class="fas fa-download" style="margin-right:6px;"></i> Download Class Receipt</button>
+            <h3 style="font-size:1.1rem;font-weight:800;margin-top:1.5rem;">Pending (${res.pending.length})</h3>
+            <div class="student-list" id="pendingList"></div>
+            <h3 style="font-size:1.1rem;font-weight:800;margin-top:1.5rem;">Completed (${res.completed.length})</h3>
+            <div class="student-list" id="completedList"></div>`;
+        document.getElementById('mainArea').innerHTML = html;
+
+        const pendingEl = document.getElementById('pendingList');
+        if (res.pending.length === 0) pendingEl.innerHTML = '<p style="color:#999;text-align:center;padding:1rem;">No pending students 🎉</p>';
+        else res.pending.forEach(s => pendingEl.appendChild(makeStudentRow(s, false)));
+
+        const compEl = document.getElementById('completedList');
+        if (res.completed.length === 0) compEl.innerHTML = '<p style="color:#999;text-align:center;padding:1rem;">No completed yet</p>';
+        else res.completed.forEach(s => compEl.appendChild(makeStudentRow(s, true)));
+    }
+
+    function makeStudentRow(s, isCompleted) {
+        const div = document.createElement('div');
+        div.className = 'student-row';
+        const gender = (s.gender||'male').toLowerCase();
+        const icon = gender === 'female' ? 'fa-venus' : 'fa-mars';
+        div.innerHTML = `
+            <div class="s-icon ${gender}"><i class="fas ${icon}"></i></div>
+            <div class="s-info">
+                <div class="s-name">${s.name}</div>
+                <div class="s-enrl">ENRL: ${s.enrl}</div>
+            </div>
+            <span class="s-amount">₹${s.amount}</span>
+            <span class="badge-status ${isCompleted ? 'badge-completed' : 'badge-pending'}">${isCompleted?'COMPLETED':'PENDING'}</span>
+        `;
+        if (!isCompleted) {
+            div.addEventListener('click', () => openPayment(s));
+        }
+        return div;
+    }
+
+    function openPayment(s) {
+        selectedStudent = s;
+        document.getElementById('payStudentInfo').textContent = `${s.name} (ENRL: ${s.enrl})`;
+        document.getElementById('payAgreedAmt').textContent = s.amount;
+        document.getElementById('payAmount').value = s.amount;
+        document.getElementById('payDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('payModal').classList.add('active');
+    }
+
+    async function confirmPayment() {
+        const date = document.getElementById('payDate').value;
+        const paidAmount = document.getElementById('payAmount').value;
+        if (!date || !paidAmount) { toast('Fill all fields'); return; }
+
+        const res = await api('savePayment', {
+            className: currentClass,
+            enrl: selectedStudent.enrl,
+            month: selectedMonth,
+            date: date,
+            paidAmount: paidAmount
+        });
+
+        if (!res.success) { toast(res.message); return; }
+        closeModal('payModal');
+        toast('Payment recorded, generating receipt...');
+
+        // Build receipt
+        const rc = document.getElementById('receiptCard');
+        rc.innerHTML = `
+            <div class="receipt-header">
+                <h1>MANARUL ISLAM MADRASA</h1>
+                <p>Monthly Fee Receipt</p>
+            </div>
+            <div class="receipt-row"><span class="k">Receipt Code</span><span class="v">${res.receiptCode}</span></div>
+            <div class="receipt-row"><span class="k">Student</span><span class="v">${res.studentName}</span></div>
+            <div class="receipt-row"><span class="k">Enrollment</span><span class="v">${res.enrl}</span></div>
+            <div class="receipt-row"><span class="k">Class</span><span class="v">${currentClass}</span></div>
+            <div class="receipt-row"><span class="k">Month</span><span class="v" style="text-transform:capitalize;">${selectedMonth}</span></div>
+            <div class="receipt-row"><span class="k">Date</span><span class="v">${date}</span></div>
+            <div class="receipt-total">
+                <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Amount Paid</div>
+                <div class="amt">₹${paidAmount}</div>
+                <div style="font-size:11px;color:#777;margin-top:4px;">out of ₹${res.totalAmount}</div>
+            </div>
+            <div class="receipt-footer">Thank you! | Generated ${new Date().toLocaleString()}</div>
+        `;
+
+        // Capture and download
+        try {
+            const canvas = await html2canvas(rc, { backgroundColor: '#ffffff', scale: 2 });
+            const link = document.createElement('a');
+            link.download = `MIM_Receipt_${res.receiptCode}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('Receipt downloaded!');
+        } catch(err) {
+            toast('Receipt capture failed');
+        }
+
+        // Reload month view
+        setTimeout(() => openMonth(selectedMonth), 500);
+    }
+
+    async function downloadMonthReceipt() {
+        const res = await api('getReceiptData', { className: currentClass, month: selectedMonth });
+        if (!res.success) { toast(res.message); return; }
+        const rc = document.getElementById('receiptCard');
+        rc.innerHTML = `
+            <div class="receipt-header">
+                <h1>MANARUL ISLAM MADRASA</h1>
+                <p>Class Monthly Collection</p>
+            </div>
+            <div class="receipt-row"><span class="k">Class</span><span class="v">${currentClass}</span></div>
+            <div class="receipt-row"><span class="k">Month</span><span class="v" style="text-transform:capitalize;">${selectedMonth}</span></div>
+            <div class="receipt-row"><span class="k">Students Paid</span><span class="v">${res.count}</span></div>
+            <div class="receipt-total">
+                <div style="font-size:10px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Total Collected</div>
+                <div class="amt">₹${res.total}</div>
+            </div>
+            <div class="receipt-footer">Generated ${new Date().toLocaleString()}</div>
+        `;
+        try {
+            const canvas = await html2canvas(rc, { backgroundColor: '#ffffff', scale: 2 });
+            const link = document.createElement('a');
+            link.download = `MIM_${currentClass}_${selectedMonth}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('Receipt downloaded!');
+        } catch(e) { toast('Failed to capture'); }
+    }
+
+    showMonthsList();
+</script>
+</body>
+</html>
