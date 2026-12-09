@@ -225,6 +225,7 @@
         } finally { document.getElementById('loader').classList.remove('active'); }
     }
 
+    // editingUsername = original username being edited (null when adding)
     let editingUsername = null;
     let allClasses = [];
 
@@ -255,7 +256,7 @@
         editingUsername = null;
         document.getElementById('userModalTitle').textContent = 'Add User';
         document.getElementById('uUsername').value = '';
-        document.getElementById('uUsername').disabled = false;
+        document.getElementById('uUsername').disabled = false; // editable
         document.getElementById('uPassword').value = '';
         document.getElementById('uRole').value = 'teacher';
         populateClassSelect();
@@ -264,10 +265,10 @@
     }
 
     function openEditUser(u) {
-        editingUsername = u.username;
+        editingUsername = u.username; // remember original
         document.getElementById('userModalTitle').textContent = 'Edit User';
         document.getElementById('uUsername').value = u.username;
-        document.getElementById('uUsername').disabled = true;
+        document.getElementById('uUsername').disabled = false; // ✅ now editable
         document.getElementById('uPassword').value = u.password;
         document.getElementById('uRole').value = u.role;
         populateClassSelect(u.class);
@@ -294,7 +295,14 @@
 
         let r;
         if (editingUsername) {
-            r = await api('updateUser', { username: editingUsername, password, className, role });
+            // Send originalUsername so the backend can find the row even if username changed
+            r = await api('updateUser', {
+                originalUsername: editingUsername,
+                username: username,
+                password: password,
+                className: className,
+                role: role
+            });
         } else {
             r = await api('addUser', { username, password, className, role });
         }
