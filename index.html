@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - MIM</title>
+    <title>Login - RJM</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Abel&family=Alfa+Slab+One&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -36,15 +36,15 @@
 <body>
     <nav class="navbar">
         <a href="#" class="logo">
-            <span class="icon">MIM</span>
-            <span>Manarul Islam</span>
+            <span class="icon">RJM</span>
+            <span>Raulathul Janna</span>
         </a>
     </nav>
 
     <div class="login-wrapper">
         <div class="login-card">
             <h1>Welcome Back</h1>
-            <p>Sign in to manage MIM Madrasa funds</p>
+            <p>Sign in to manage RJM Madrasa funds</p>
             <div class="error-msg" id="errorMsg"></div>
             <form id="loginForm">
                 <div class="form-group">
@@ -81,7 +81,7 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    localStorage.setItem('mim_user', JSON.stringify(data.user));
+                    localStorage.setItem('RJM_user', JSON.stringify(data.user));
                     window.location.href = 'dashboard.html';
                 } else {
                     errBox.textContent = data.message || 'Login failed';
