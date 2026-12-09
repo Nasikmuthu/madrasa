@@ -74,6 +74,14 @@
         .profile-info h2 { font-size: 1.3rem; font-weight: 800; }
         .profile-info p { color: #777; font-size: 13px; }
 
+        /* Student summary cards */
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+        .summary-card { background: white; padding: 1rem; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.05); text-align: center; }
+        .summary-card .num { font-family: 'Alfa Slab One'; font-size: 1.5rem; color: var(--mainprimary); }
+        .summary-card .num.green { color: #16a34a; }
+        .summary-card .num.red { color: #dc2626; }
+        .summary-card .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #999; font-weight: 700; margin-top: .25rem; }
+
         .view-selector { margin-bottom: 1.25rem; }
         .view-selector label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #555; display: block; margin-bottom: .35rem; }
         .view-selector select { padding: .7rem 1rem; border: 1.5px solid #e5e5e5; border-radius: 8px; font-family: 'Manrope'; font-size: 14px; background: white; font-weight: 600; min-width: 200px; }
@@ -89,8 +97,9 @@
         .month-status { padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: .5px; cursor: pointer; border: none; }
         .status-pending { background: #fee2e2; color: #dc2626; }
         .status-completed { background: #dcfce7; color: #16a34a; }
+        /* read-only badge */
+        .status-pending.readonly, .status-completed.readonly { cursor: default; }
 
-        /* attendance rows */
         .att-row {
             display: flex; align-items: center; justify-content: space-between;
             background: white; padding: 12px 16px; border-radius: 10px;
@@ -142,10 +151,13 @@
 
     <section class="authors-section section-padding">
         <div class="container">
-            <div style="margin-bottom:1.5rem;">
+            <div style="margin-bottom:1.5rem;" id="backBtnWrap">
                 <a href="dashboard.html" class="btn btn-outline-dark"><i class="fas fa-arrow-left" style="margin-right:8px;"></i> Back</a>
             </div>
             <div class="profile-head" id="profileHead"></div>
+
+            <!-- Quick summary -->
+            <div class="summary-grid" id="summaryGrid"></div>
 
             <div class="view-selector">
                 <label>View</label>
@@ -170,13 +182,13 @@
 
             <div style="margin-top:2rem;display:flex;gap:.5rem;flex-wrap:wrap;">
                 <button class="btn btn-primary" onclick="downloadPDF()"><i class="fas fa-file-pdf" style="margin-right:6px;"></i> Download PDF</button>
-                <button class="btn btn-outline-dark" onclick="openEdit()"><i class="fas fa-edit" style="margin-right:6px;"></i> Edit Details</button>
-                <button class="btn btn-danger" onclick="openDelete()"><i class="fas fa-trash" style="margin-right:6px;"></i> Delete Student</button>
+                <button class="btn btn-outline-dark" id="editBtn" onclick="openEdit()"><i class="fas fa-edit" style="margin-right:6px;"></i> Edit Details</button>
+                <button class="btn btn-danger" id="deleteBtn" onclick="openDelete()"><i class="fas fa-trash" style="margin-right:6px;"></i> Delete Student</button>
+                <button class="btn btn-outline-dark" id="logoutBtn" onclick="doLogout()" style="display:none;"><i class="fas fa-sign-out-alt" style="margin-right:6px;"></i> Logout</button>
             </div>
         </div>
     </section>
 
-    <!-- Edit modal -->
     <div class="modal-backdrop" id="editModal">
         <div class="modal">
             <h3>Edit Student</h3>
@@ -190,7 +202,6 @@
         </div>
     </div>
 
-    <!-- Delete modal -->
     <div class="modal-backdrop" id="deleteModal">
         <div class="modal">
             <h3 style="color:#dc2626;">Delete Student</h3>
@@ -220,16 +231,22 @@
     }
 
     let teacherClasses = USER.role === 'admin' ? [] : (Array.isArray(USER.classes) && USER.classes.length ? USER.classes : parseClasses(USER.class));
-
     document.getElementById('navUsername').textContent = USER.username;
-    document.getElementById('navClass').textContent = USER.role === 'admin' ? 'ADMIN' : (teacherClasses.join(', ') || '-');
+    document.getElementById('navClass').textContent =
+        USER.role === 'admin' ? 'ADMIN' :
+        USER.role === 'student' ? 'STUDENT' :
+        (teacherClasses.join(', ') || '-');
 
     const isAdmin = USER.role === 'admin';
+    const isStudent = USER.role === 'student';
+
     const navItems = isAdmin ? [
         { label: 'Users', href: 'users.html' },
         { label: 'Classes', href: 'dashboard.html' },
         { label: 'Months', href: 'months.html' },
         { label: 'Attendance', href: 'attendance.html' },
+        { label: 'Logout', href: '#', action: 'logout' }
+    ] : isStudent ? [
         { label: 'Logout', href: '#', action: 'logout' }
     ] : [
         { label: 'Students', href: 'dashboard.html' },
@@ -271,6 +288,14 @@
     const className = urlParams.get('class');
     const enrl = urlParams.get('enrl');
 
+    // Hide edit/delete/back for students
+    if (isStudent) {
+        document.getElementById('backBtnWrap').style.display = 'none';
+        document.getElementById('editBtn').style.display = 'none';
+        document.getElementById('deleteBtn').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'inline-flex';
+    }
+
     let STUDENT = null;
     let ATTENDANCE_RECORDS = [];
 
@@ -281,10 +306,12 @@
         STUDENT = res.student;
         renderProfile();
         renderMonths();
-        // Preload attendance so switching is instant
+        renderSummary();
+
         const att = await api('getStudentAttendance', { className, enrl });
         ATTENDANCE_RECORDS = att.success ? (att.records || []) : [];
         renderAttendance();
+        renderSummary(); // recompute after attendance loads
     }
 
     function renderProfile() {
@@ -300,25 +327,79 @@
         `;
     }
 
+    function renderSummary() {
+        const grid = document.getElementById('summaryGrid');
+        // Monthly summary
+        let monthlyPaid = 0, monthlyTotal = 0, completedMonths = 0;
+        MONTHS.forEach(m => {
+            const st = String(STUDENT[m] || 'pending').toLowerCase();
+            monthlyTotal += Number(STUDENT.amount || 0);
+            const paid = Number(STUDENT[m + '_paid'] || 0);
+            if (st === 'completed') { monthlyPaid += Number(STUDENT.amount || 0); completedMonths++; }
+            else if (paid > 0) monthlyPaid += paid;
+        });
+
+        // Attendance summary
+        let presentDays = 0, absentDays = 0;
+        ATTENDANCE_RECORDS.forEach(r => {
+            if (r.status === 'present') presentDays++;
+            else if (r.status === 'absent') absentDays++;
+        });
+
+        grid.innerHTML = `
+            <div class="summary-card">
+                <div class="num green">₹${monthlyPaid}</div>
+                <div class="lbl">Paid</div>
+            </div>
+            <div class="summary-card">
+                <div class="num red">₹${Math.max(0, monthlyTotal - monthlyPaid)}</div>
+                <div class="lbl">Outstanding</div>
+            </div>
+            <div class="summary-card">
+                <div class="num">${completedMonths}/12</div>
+                <div class="lbl">Months Done</div>
+            </div>
+            <div class="summary-card">
+                <div class="num green">${presentDays}</div>
+                <div class="lbl">Days Present</div>
+            </div>
+            <div class="summary-card">
+                <div class="num red">${absentDays}</div>
+                <div class="lbl">Days Absent</div>
+            </div>
+        `;
+    }
+
     function renderMonths() {
         const grid = document.getElementById('monthsGrid');
         grid.innerHTML = MONTHS.map(m => {
             const status = String(STUDENT[m] || 'pending').toLowerCase();
+            const paid = Number(STUDENT[m + '_paid'] || 0);
+            const total = Number(STUDENT.amount || 0);
+            const note = status === 'pending' && paid > 0 && paid < total
+                ? `<span style="font-size:10px;color:#dc2626;font-weight:700;margin-right:8px;">₹${paid}/${total}</span>`
+                : '';
+            const ro = isStudent ? 'readonly' : '';
             return `<div class="month-row">
                 <span class="month-name">${m}</span>
-                <button class="month-status ${status === 'completed' ? 'status-completed' : 'status-pending'}" onclick="toggleMonth('${m}')">
-                    ${status === 'completed' ? '<i class="fas fa-check-circle" style="margin-right:4px;"></i>COMPLETED' : '<i class="fas fa-clock" style="margin-right:4px;"></i>PENDING'}
-                </button>
+                <div style="display:flex;align-items:center;">
+                    ${note}
+                    <button class="month-status ${status === 'completed' ? 'status-completed' : 'status-pending'} ${ro}" ${isStudent ? '' : `onclick="toggleMonth('${m}')"`}>
+                        ${status === 'completed' ? '<i class="fas fa-check-circle" style="margin-right:4px;"></i>COMPLETED' : '<i class="fas fa-clock" style="margin-right:4px;"></i>PENDING'}
+                    </button>
+                </div>
             </div>`;
         }).join('');
     }
 
     async function toggleMonth(month) {
+        if (isStudent) return;
         const newStatus = String(STUDENT[month]).toLowerCase() === 'completed' ? 'pending' : 'completed';
         const res = await api('updateMonth', { className, enrl, month, status: newStatus });
         if (res.success) {
             STUDENT[month] = newStatus;
             renderMonths();
+            renderSummary();
             toast('Status updated to ' + newStatus);
         } else toast(res.message);
     }
@@ -362,6 +443,7 @@
     }
 
     function openEdit() {
+        if (isStudent) return;
         document.getElementById('editName').value = STUDENT.name;
         document.getElementById('editGender').value = STUDENT.gender || 'male';
         document.getElementById('editAmount').value = STUDENT.amount;
@@ -369,6 +451,7 @@
     }
 
     async function saveEdit() {
+        if (isStudent) return;
         const name = document.getElementById('editName').value.trim();
         const gender = document.getElementById('editGender').value;
         const amount = document.getElementById('editAmount').value;
@@ -377,17 +460,20 @@
         if (res.success) {
             STUDENT.name = name; STUDENT.gender = gender; STUDENT.amount = amount;
             renderProfile();
+            renderSummary();
             closeModal('editModal');
             toast('Updated');
         } else toast(res.message);
     }
 
     function openDelete() {
+        if (isStudent) return;
         document.getElementById('deleteInfo').textContent = `Are you sure you want to delete "${STUDENT.name}" (ENRL: ${STUDENT.enrl}) from ${className}?`;
         document.getElementById('deleteModal').classList.add('active');
     }
 
     async function confirmDelete() {
+        if (isStudent) return;
         const res = await api('deleteStudent', { className, enrl });
         if (res.success) {
             closeModal('deleteModal');
@@ -470,7 +556,6 @@
             if (y > 260) { doc.addPage(); y = 20; }
         });
 
-        // Attendance table
         if (y > 200) { doc.addPage(); y = 20; }
         y += 6;
         doc.setDrawColor(220,220,220);
@@ -524,7 +609,6 @@
             doc.text('Absent: ' + absent, 20, y); y += 6;
         }
 
-        // Fee summary
         y += 6;
         doc.setDrawColor(220,220,220);
         doc.line(15, y, pageW-15, y);
